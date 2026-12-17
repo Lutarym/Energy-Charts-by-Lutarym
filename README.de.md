@@ -2,7 +2,7 @@
 
 [English](README.md) · **Deutsch** · [Français](README.fr.md) · [日本語](README.ja.md)
 
-Version 2.11.0 · [Changelog](CHANGELOG.md)
+Version 2.12.0 · [Changelog](CHANGELOG.md)
 
 Lovelace Custom Card für Home Assistant. Eine einzige Karte, deren Verhalten
 über `card_type` in einem grafischen Konfigurationsformular gewählt wird. Die
@@ -15,6 +15,18 @@ den Zählerstand zu Vertragsbeginn und -ende, für Bezug und für Einspeisung. K
 vier Sprachen: Englisch, Deutsch, Französisch und Japanisch. Sie folgen
 automatisch `hass.language`, jede andere Spracheinstellung fällt auf Englisch
 zurück.
+
+## Aussehen der Diagrammkarten
+
+Seit 2.12.0 haben die Diagrammkarten den Stil der Abrechnungskarte: Titel in
+Großbuchstaben, oben zwei Kacheln (laufendes Jahr mit Badge „laufend“ und
+Abweichung zum Vorjahr, Vorjahr gestrichelt umrandet) und darunter das Jahr
+als weiche Fläche mit Linie. Vorjahre sind gestrichelte Linien, der laufende
+Monat hat einen Punkt mit Wert-Label. Bei Summen (kWh) zählt die Abweichung
+gegen den gleichen Zeitraum des Vorjahres, und ein Balken unten zeigt, wie
+weit das laufende Jahr im Vergleich zum ganzen Vorjahr ist. Grün heißt
+besser, rot schlechter (bei Verbrauch ist weniger besser, der Akku bleibt
+ohne Farbe).
 
 ## Kartentypen
 
@@ -469,7 +481,7 @@ deinem Home-Assistant-Profil.
 type: custom:energy-charts-by-lutarym
 card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | overview | overview_feedin | rooms | billing | billing_feedin
 years_back: 2             # optional: 0 | 1 | 2 | 3 zusätzliche Vorjahre (Standard: 1); nur Balken-Vorlagen
-show_values: true         # optional: Zahl über jedem Balken (nicht die Achsenskala), Standard: true; Balken-Vorlagen
+show_values: true         # optional: Label am laufenden Monat und kleine Werte an den übrigen Monaten, Standard: true
 show_legend: false        # optional: kleine Jahres-Marker im Diagramm, Standard: false
 y_max: null               # optional: fester oberer Wert der Y-Achse (leer lassen für automatisch)
 y_headroom: 20            # optional: zusätzlicher Platz in % über dem höchsten Balken im Automatikmodus (Standard: 20)
@@ -537,15 +549,15 @@ rooms:
 color: "#f59e0b"         # Hauptfarbe für das aktuelle Jahr
 color_prev: "#888888"    # Farbe für das unmittelbare Vorjahr
 color_text: "#1c1c1c"    # Farbe für Text und Werte (Standard: folgt dem Theme)
-color_dim: "#f59e0b55"   # gedämpfte Farbe (vergangene Monate, aktuelles Jahr)
+color_dim: "#f59e0b55"   # Füllung der Fläche unter der Linie des laufenden Jahres
 appearance: auto          # auto | light | dark
 title: "Mein Titel"       # optional: überschreibt den Titel der Vorlage
 title_font_size: 14       # optional, Standard 14px
 label_font_size: 10       # optional, Standard: automatisch
 ```
 
-Beim Überfahren eines Balkens mit der Maus erscheint ein kleiner Tooltip mit
-Monat, Jahr und dem genauen Wert (Ø mit Min/Max-Bereich im akku-Min/Max-Modus;
+Beim Überfahren oder Antippen eines Monats erscheint ein kleiner Tooltip mit
+dem genauen Wert aller angezeigten Jahre (Ø mit Min/Max-Bereich im akku-Min/Max-Modus;
 die Spitzenleistungs-Striche der pv-Vorlage zeigen ebenfalls ihren Wert).
 
 ### Übersicht der Vorlagen

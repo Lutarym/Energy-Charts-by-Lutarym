@@ -2,7 +2,7 @@
 
 [English](README.md) · [Deutsch](README.de.md) · **Français** · [日本語](README.ja.md)
 
-Version 2.11.0 · [Changelog](CHANGELOG.md)
+Version 2.12.0 · [Changelog](CHANGELOG.md)
 
 Carte Lovelace personnalisée pour Home Assistant. Une seule carte dont le
 comportement se choisit avec `card_type` dans un formulaire de configuration
@@ -16,6 +16,19 @@ contrat, pour le soutirage et pour l'injection. La
 carte et son éditeur parlent quatre langues : anglais, allemand, français et
 japonais. Ils suivent automatiquement `hass.language` ; tout autre réglage de
 langue revient à l'anglais.
+
+## Apparence des cartes graphiques
+
+Depuis la 2.12.0, les cartes graphiques reprennent le style de la carte
+période de facturation : titre en majuscules, deux tuiles en haut (l'année
+en cours avec un badge « en cours » et son écart avec l'année précédente,
+l'année précédente en pointillés) et en dessous l'année sous forme de surface
+lissée avec une ligne. Les années précédentes sont des lignes pointillées, le
+mois en cours a un point avec une étiquette. Pour les sommes (kWh), l'écart
+se mesure sur la même période de l'année précédente, et une barre en bas
+montre où en est l'année en cours par rapport à toute l'année précédente.
+Vert signifie mieux, rouge moins bien (pour la consommation, moins est
+mieux ; la batterie reste sans couleur).
 
 ## Types de carte
 
@@ -493,7 +506,7 @@ votre profil Home Assistant.
 type: custom:energy-charts-by-lutarym
 card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | overview | overview_feedin | rooms | billing | billing_feedin
 years_back: 2             # facultatif : 0 | 1 | 2 | 3 années précédentes en plus (défaut : 1) ; préréglages en barres uniquement
-show_values: true         # facultatif : le nombre au-dessus de chaque barre (pas la graduation), défaut : true ; préréglages en barres
+show_values: true         # facultatif : étiquette du mois en cours et petites valeurs aux autres mois, défaut : true
 show_legend: false        # facultatif : petits repères d'année dans le graphique, défaut : false
 y_max: null               # facultatif : valeur haute fixe de l'axe Y (laisser vide pour automatique)
 y_headroom: 20            # facultatif : espace supplémentaire en % au-dessus de la barre la plus haute en mode automatique (défaut : 20)
@@ -561,15 +574,15 @@ rooms:
 color: "#f59e0b"         # couleur principale de l'année en cours
 color_prev: "#888888"    # couleur de l'année précédente immédiate
 color_text: "#1c1c1c"    # couleur du texte et des valeurs (défaut : suit le thème)
-color_dim: "#f59e0b55"   # couleur atténuée (mois écoulés de l'année en cours)
+color_dim: "#f59e0b55"   # remplissage de la surface sous la ligne de l'année en cours
 appearance: auto          # auto | light | dark
 title: "Mon titre"        # facultatif : remplace le titre du préréglage
 title_font_size: 14       # facultatif, défaut 14px
 label_font_size: 10       # facultatif, défaut : automatique
 ```
 
-Survoler une barre à la souris affiche une petite infobulle avec le mois,
-l'année et la valeur exacte (Ø avec plage min/max dans le mode min/max de
+Survoler ou toucher un mois affiche une petite infobulle avec le mois et la
+valeur exacte de chaque année affichée (Ø avec plage min/max dans le mode min/max de
 akku ; les traits de pointe du préréglage pv affichent aussi leur valeur).
 
 ### Vue d'ensemble des préréglages

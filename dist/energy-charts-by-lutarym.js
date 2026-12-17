@@ -1,6 +1,6 @@
 /**
  * energy-charts-by-lutarym.js
- * Lovelace Custom Card — combined monthly bar charts
+ * Lovelace Custom Card — combined monthly charts (area/line since 2.12.0)
  * Covers: self-sufficiency, power consumption, PV yield, wallbox, heat pump, air conditioning,
  * battery, feed-in, self-consumption, charging efficiency, COP, electricity overview, rooms,
  * billing period (meter reading at contract start and end)
@@ -26,12 +26,12 @@
  *   color: "#00b4d8"       # optional, overrides the preset default (current year)
  *   color_prev: "#888888"  # optional, overrides the preset default (previous year)
  *   color_text: "#1c1c1c"  # optional, text/value color (default: follows theme)
- *   color_dim: "#00b4d855" # optional, muted color (past months, current year)
+ *   color_dim: "#00b4d855" # optional, fill color of the area under the current-year line
  *   appearance: auto       # optional: auto | light | dark
  *   title_font_size: 14    # optional, title font size in px (default: 14)
  *   label_font_size: 10    # optional, chart label font size in px (default: automatic)
  *   years_back: 1           # optional: 0 | 1 | 2 | 3 — additional previous years, 0 = current year only (default: 1)
- *   show_values: true       # optional — the number above each bar (not the axis scale), default: true, applies to all card types
+ *   show_values: true       # optional — value label of the current month and small values at the other months, default: true
  *   stat_mode: mean         # optional, only for presets with a range option (currently "akku"): mean | minmax
  *                            # "minmax" keeps the bar itself anchored at 0 (height = monthly mean, same as
  *                            # every other card type) and overlays the monthly min/max as a whisker (a
@@ -64,7 +64,7 @@
  * plus optional overrides can be chosen conveniently in the visual editor.
  */
 
-const CARD_VERSION = "2.11.0";
+const CARD_VERSION = "2.12.0";
 
 // ── Simple i18n helper (falls back to English) ─────────────────────────
 
@@ -173,7 +173,7 @@ const I18N = {
     yearsBack2: '2 years back (3 years total)',
     yearsBack3: '3 years back (4 years total)',
     editorShowValues: 'Show values in chart',
-    editorShowValuesHint: 'The number above each bar, not the axis scale',
+    editorShowValuesHint: 'Label of the current month and small values at the other months',
     editorShowLegend: 'Legend inside chart',
     editorShowLegendHint: 'Small year swatches in the chart. Off by default, the summary line above already shows them',
     editorYMax: 'Axis maximum',
@@ -217,7 +217,7 @@ const I18N = {
     colorTextValues: 'Text / values',
     colorTextValuesHint: 'Default: follows dashboard theme',
     colorDimLabel: 'Muted color',
-    colorDimHint: 'Past months of the current year. Default: automatically derived from the main color',
+    colorDimHint: 'Area under the line of the current year. Default: main color fading out',
     editorAppearance: 'Appearance',
     editorAppearanceHint: 'Automatic follows the dashboard theme; light/dark forces fixed colors for this card only',
     appearanceAuto: 'Automatic (dashboard theme)',
@@ -278,6 +278,19 @@ const I18N = {
     notConfiguredRatio: 'Also select "{field}" in the card editor to get started.',
     error: 'Error: {msg}',
     unknownError: 'Unknown error',
+    chSum: 'Total {y}',
+    chAvg: 'Ø {y}',
+    chLive: 'running',
+    chPrev: 'prev. year',
+    chVsPeriod: 'vs. last year',
+    chVsPeriodTip: 'Compared with the same period of the previous year',
+    chVsYear: 'vs. {y}',
+    chFullYear: 'full year',
+    chCompare: '{y} · compared with {p}',
+    chYear: 'Year {y}',
+    chOfPrev: '{pct} % of {y}',
+    chPts: 'pts',
+    chRange: 'Min {min} · Max {max}',
     unitKwp: 'kWp',
   },
   de: {
@@ -384,7 +397,7 @@ const I18N = {
     yearsBack2: '2 Jahre zurück (3 Jahre gesamt)',
     yearsBack3: '3 Jahre zurück (4 Jahre gesamt)',
     editorShowValues: 'Zahlenwerte im Diagramm anzeigen',
-    editorShowValuesHint: 'Die Zahl über jedem Balken, nicht die Achsen-Skala',
+    editorShowValuesHint: 'Label am laufenden Monat und kleine Werte an den übrigen Monaten',
     editorShowLegend: 'Legende im Diagramm',
     editorShowLegendHint: 'Kleine Jahres-Marker im Diagramm. Standard aus, die Summenzeile oben zeigt sie bereits',
     editorYMax: 'Achsen-Maximum',
@@ -428,7 +441,7 @@ const I18N = {
     colorTextValues: 'Text / Werte',
     colorTextValuesHint: 'Standard: folgt Dashboard-Theme',
     colorDimLabel: 'Schwächerer Farbton',
-    colorDimHint: 'Vergangene Monate des aktuellen Jahres. Standard: automatisch aus der Hauptfarbe',
+    colorDimHint: 'Fläche unter der Linie des laufenden Jahres. Standard: Hauptfarbe, nach unten auslaufend',
     editorAppearance: 'Darstellung',
     editorAppearanceHint: 'Automatisch folgt dem Dashboard-Theme; Hell/Dunkel erzwingt feste Farben nur für diese Karte',
     appearanceAuto: 'Automatisch (Dashboard-Theme)',
@@ -489,6 +502,19 @@ const I18N = {
     notConfiguredRatio: 'Wähle im Karten-Editor zusätzlich "{field}" aus, um zu starten.',
     error: 'Fehler: {msg}',
     unknownError: 'Unbekannter Fehler',
+    chSum: 'Summe {y}',
+    chAvg: 'Ø {y}',
+    chLive: 'laufend',
+    chPrev: 'Vorjahr',
+    chVsPeriod: 'zum Vorjahr',
+    chVsPeriodTip: 'Verglichen mit dem gleichen Zeitraum des Vorjahres',
+    chVsYear: 'zu {y}',
+    chFullYear: 'ganzes Jahr',
+    chCompare: '{y} · Vergleich mit {p}',
+    chYear: 'Jahr {y}',
+    chOfPrev: '{pct} % von {y}',
+    chPts: 'Pkt.',
+    chRange: 'Min {min} · Max {max}',
     unitKwp: 'kWp',
   },
   fr: {
@@ -595,7 +621,7 @@ const I18N = {
     yearsBack2: '2 années précédentes (3 années au total)',
     yearsBack3: '3 années précédentes (4 années au total)',
     editorShowValues: 'Afficher les valeurs dans le graphique',
-    editorShowValuesHint: 'Le nombre au-dessus de chaque barre, pas la graduation de l\'axe',
+    editorShowValuesHint: 'Étiquette du mois en cours et petites valeurs aux autres mois',
     editorShowLegend: 'Légende dans le graphique',
     editorShowLegendHint: 'Petits repères d\'année dans le graphique. Désactivé par défaut, la ligne de synthèse au-dessus les affiche déjà',
     editorYMax: 'Maximum de l\'axe',
@@ -639,7 +665,7 @@ const I18N = {
     colorTextValues: 'Texte / valeurs',
     colorTextValuesHint: 'Par défaut : suit le thème du tableau de bord',
     colorDimLabel: 'Couleur atténuée',
-    colorDimHint: 'Mois écoulés de l\'année en cours. Par défaut : dérivée automatiquement de la couleur principale',
+    colorDimHint: 'Surface sous la ligne de l\'année en cours. Par défaut : couleur principale en dégradé',
     editorAppearance: 'Apparence',
     editorAppearanceHint: 'Automatique suit le thème du tableau de bord ; clair/sombre impose des couleurs fixes pour cette carte uniquement',
     appearanceAuto: 'Automatique (thème du tableau de bord)',
@@ -700,6 +726,19 @@ const I18N = {
     notConfiguredRatio: 'Sélectionnez également « {field} » dans l\'éditeur de carte pour commencer.',
     error: 'Erreur : {msg}',
     unknownError: 'Erreur inconnue',
+    chSum: 'Total {y}',
+    chAvg: 'Ø {y}',
+    chLive: 'en cours',
+    chPrev: 'année préc.',
+    chVsPeriod: 'vs. l\'an dernier',
+    chVsPeriodTip: 'Comparé à la même période de l\'année précédente',
+    chVsYear: 'vs. {y}',
+    chFullYear: 'année complète',
+    chCompare: '{y} · comparé à {p}',
+    chYear: 'Année {y}',
+    chOfPrev: '{pct} % de {y}',
+    chPts: 'pts',
+    chRange: 'Min {min} · Max {max}',
     unitKwp: 'kWc',
   },
   ja: {
@@ -806,7 +845,7 @@ const I18N = {
     yearsBack2: '2年前まで（計3年）',
     yearsBack3: '3年前まで（計4年）',
     editorShowValues: 'グラフに数値を表示',
-    editorShowValuesHint: '各バーの上の数値。軸の目盛りではありません',
+    editorShowValuesHint: '今月のラベルと、ほかの月の小さな数値',
     editorShowLegend: 'グラフ内に凡例',
     editorShowLegendHint: 'グラフ内の小さな年マーカー。既定はオフで、上の集計行にすでに表示されています',
     editorYMax: '軸の最大値',
@@ -850,7 +889,7 @@ const I18N = {
     colorTextValues: '文字／数値',
     colorTextValuesHint: '既定ではダッシュボードのテーマに従います',
     colorDimLabel: '控えめな色',
-    colorDimHint: '本年の過ぎた月。既定ではメインカラーから自動的に導かれます',
+    colorDimHint: '本年の線の下の面。既定ではメインカラーのグラデーション',
     editorAppearance: '外観',
     editorAppearanceHint: '「自動」はダッシュボードのテーマに従います。ライト／ダークはこのカードだけ色を固定します',
     appearanceAuto: '自動（ダッシュボードのテーマ）',
@@ -911,6 +950,19 @@ const I18N = {
     notConfiguredRatio: 'カードエディターで「{field}」も選択してください。',
     error: 'エラー：{msg}',
     unknownError: '不明なエラー',
+    chSum: '{y}年 合計',
+    chAvg: '{y}年 平均',
+    chLive: '進行中',
+    chPrev: '前年',
+    chVsPeriod: '前年比',
+    chVsPeriodTip: '前年の同じ期間との比較',
+    chVsYear: '{y}年比',
+    chFullYear: '通年',
+    chCompare: '{y}年 · {p}年と比較',
+    chYear: '{y}年',
+    chOfPrev: '{y}年の{pct} %',
+    chPts: 'pt',
+    chRange: '最小 {min} · 最大 {max}',
     unitKwp: 'kWp',
   },
 };
@@ -1054,6 +1106,15 @@ function lutarymWithAlpha(color, alphaHex) {
 }
 
 // Laesst nur Formen durch, die in CSS und SVG gefahrlos einsetzbar sind.
+// Schrift auf einer Akzentflaeche: dunkel auf hellen Farben (Gelb,
+// Limette), sonst weiss.
+function lutarymOnColor(c) {
+  const h = lutarymNormHex(c);
+  if (!h) return '#fff';
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+  return (0.299 * r + 0.587 * g + 0.114 * b) > 0.68 ? '#1c1c1c' : '#fff';
+}
+
 function lutarymSafeColor(c, fallback) {
   if (typeof c !== 'string') return fallback;
   const s = c.trim();
@@ -1637,6 +1698,7 @@ const PRESETS = {
     valueSuffix: '%',
   },
   energy: {
+    lowerIsBetter: true, // weniger Verbrauch = gruene Abweichung
     entity:     'sensor.stromverbrauch',
     color:      '#facc15',
     colorPrev:  '#888888',
@@ -1659,6 +1721,7 @@ const PRESETS = {
     supportsPeakPower: true,    // this preset offers the optional monthly peak-power marker (needs a power entity)
   },
   wallbox: {
+    lowerIsBetter: true, // weniger Verbrauch = gruene Abweichung
     entity:     'sensor.wallbox',
     color:      '#3b82f6',
     colorPrev:  '#888888',
@@ -1726,6 +1789,7 @@ const PRESETS = {
     secondKey:  'heat_entity',
   },
   wp: {
+    lowerIsBetter: true, // weniger Verbrauch = gruene Abweichung
     entity:     'sensor.waermepumpe',
     color:      '#ef4444',
     colorPrev:  '#888888',
@@ -1737,6 +1801,7 @@ const PRESETS = {
     supportsTemperatureLine: true, // this preset offers the optional outdoor-temperature line overlay
   },
   klima: {
+    lowerIsBetter: true, // weniger Verbrauch = gruene Abweichung
     entity:     'sensor.klimaanlage',
     color:      '#06b6d4',
     colorPrev:  '#888888',
@@ -1756,6 +1821,7 @@ const PRESETS = {
     fixedMax:   100,         // Y-axis fixed 0-100%
     aggregate:  'avg',
     valueSuffix: '%',
+    neutralDelta: true,      // Ladezustand: weder mehr noch weniger ist besser
     supportsRange: true,     // this preset offers the "Display: Average / Min/max range" dropdown
   },
   einspeisung: {
@@ -3268,58 +3334,20 @@ class EnergyChartsByLutarym extends HTMLElement {
     return { fMonth, fAxis, fVal };
   }
 
-  // Estimates how many lines the ".totals" summary row will wrap onto, so
-  // the reserved overhead height stays accurate however many years (and
-  // however long their Ø/min–max text) are shown. Without this, a card
-  // configured with e.g. all 4 years wraps onto 2 lines but the layout still
-  // only reserves room for 1 — pushing the chart (and its month labels)
-  // outside the card.
-  _totalsRowCount(px) {
-    const showTotal = px === 0 || px >= 280;
-    if (!showTotal) return 0;
-
-    const years = this._seriesYears;
-    const N = years.length || Math.max(1, (this._config.yearsBack ?? 1) + 1);
-    const availW = Math.max((px || 400) - 28, 80); // minus the card's left/right padding
-
-    let itemTexts;
-    if (this._seriesData && this._seriesData.length === N) {
-      itemTexts = years.map((yr, idx) => `${yr}: ${this._formatSummary(this._summary(this._seriesData[idx] || [], idx))}`);
-    } else {
-      // Data not loaded yet — assume the longest format this card ever
-      // emits (range-mode Ø/min/max) so reserved space is never too small.
-      itemTexts = Array.from({ length: N }, () => '0000: Ø 100% (100–100%)');
-    }
-
-    const charW   = 12 * 0.56; // ~px per character at the totals row's 12px font
-    const dotGap  = 14;        // color dot + its gap to the text
-    const itemGap = 16;        // gap between items (matches the CSS gap)
-
-    let rowW = 0, rows = 1;
-    itemTexts.forEach(text => {
-      const itemW = dotGap + text.length * charW;
-      const advance = itemW + (rowW > 0 ? itemGap : 0);
-      if (rowW > 0 && rowW + advance > availW) {
-        rows++;
-        rowW = itemW;
-      } else {
-        rowW += advance;
-      }
-    });
-    return rows;
-  }
-
   // Height of title + summary row + chart padding — everything except the
   // actual chart. Needed to know how much of the total available card
   // height remains for the chart itself.
   _nonChartOverhead(px) {
     const titleFontSize = this._config.titleFontSize || 14;
-    const headerH = 14 + titleFontSize * 1.3 + 2; // padding-top + line height + padding-bottom
-    const rows = this._totalsRowCount(px);
-    // row height + row-gap between wrapped rows + top/bottom padding
-    const totalsH = rows > 0 ? (rows * 18 + (rows - 1) * 4 + 14) : 0;
-    const chartPaddingBottom = 10;
-    return headerH + totalsH + chartPaddingBottom;
+    // Titel, Untertitel, Kacheln (mit Min/Max-Zeile im Bereichsmodus),
+    // Diagrammabstand und gegebenenfalls der Jahresbalken.
+    const headerH = 16 + titleFontSize * 1.3;
+    const subH = 3 + 17;
+    const nYears = this._seriesYears?.length || ((this._config.yearsBack ?? 1) + 1);
+    const tilesH = 12 + (nYears > 1 ? 79 : 61) + (this._isRangeMode() ? 16 : 0) + 6;
+    const chartPad = 4 + 10;
+    const yearBarH = this._hasYearBar(px) ? 8 + 6 + 15 + 14 : 0;
+    return headerH + subH + tilesH + chartPad + yearBarH;
   }
 
   // Hoehe der Diagrammflaeche.
@@ -4076,7 +4104,7 @@ class EnergyChartsByLutarym extends HTMLElement {
     // so there's no clash between e.g. a kW scale and a km scale.
     const showRightAxis = kwp != null || hasPeakPower || hasTemperature || hasDistance;
 
-    const { monthStyle, barRatio } = lp;
+    const { monthStyle } = lp;
     const H = this._effectiveChartHeight(lp.H, px);
     const { fMonth, fAxis, fVal } = this._labelFontSizes(px, H, lp.H);
 
@@ -4102,14 +4130,6 @@ class EnergyChartsByLutarym extends HTMLElement {
     const N      = Math.max(years.length, 1);
     const lastIndex = N - 1; // index of the current year (last series)
 
-    // N bars per month side by side, with a small gap between them
-    const gap      = slotW * (N > 2 ? 0.035 : 0.06);
-    const totalGap = gap * (N - 1);
-    const barW     = (slotW * barRatio - totalGap) / N;
-    const groupW   = barW * N + totalGap;
-    const groupOff = (slotW - groupW) / 2;
-
-    const colorDim  = this._config.colorDim || lutarymWithAlpha(this._config.color, '55');
     const colorText = this._config.colorText || 'var(--primary-text-color)';
 
     // Max value priority:
@@ -4178,8 +4198,8 @@ class EnergyChartsByLutarym extends HTMLElement {
     for (let i = 0; i <= TICKS; i++) {
       const v = (maxVal / TICKS) * i;
       const y = pad.top + plotH - (v / maxVal) * plotH;
-      grid    += `<line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${pad.left + plotW}" y2="${y.toFixed(1)}" stroke="var(--divider-color)" stroke-width="0.5" stroke-dasharray="4 3"/>`;
-      yLabels += `<text x="${pad.left - 4}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="${fAxis}" fill="var(--secondary-text-color)">${lutarymFmt(this._hass, v, 0, Number.isInteger(v) ? 0 : 1)}</text>`;
+      if (i > 0) grid += `<line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${pad.left + plotW}" y2="${y.toFixed(1)}" stroke="var(--divider-color)" stroke-width="0.6" opacity="0.7"/>`;
+      yLabels += `<text x="${pad.left - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="${fAxis}" fill="var(--secondary-text-color)" opacity="0.8">${lutarymFmt(this._hass, v, 0, Number.isInteger(v) ? 0 : 1)}</text>`;
     }
     if (showRightAxis) {
       for (let i = 0; i <= TICKS; i++) {
@@ -4189,90 +4209,130 @@ class EnergyChartsByLutarym extends HTMLElement {
       }
     }
 
-    let bars = '', xLabels = '', valLabels = '';
-    for (let m = 0; m < 12; m++) {
-      const cx = pad.left + m * slotW + slotW / 2;
-      const isFutureMonth = m > currentMonth; // only relevant for the current year
-
-      for (let s = 0; s < N; s++) {
-        const isCurrentSeries = s === lastIndex;
-        const val = series[s] ? series[s][m] : null;
-        const isFuture = isCurrentSeries && isFutureMonth;
-        const xBar = pad.left + m * slotW + groupOff + s * (barW + gap);
-
-        if (isFuture) {
-          bars += `<rect x="${xBar.toFixed(1)}" y="${(pad.top + plotH - 3).toFixed(1)}" width="${barW.toFixed(1)}" height="3" fill="var(--divider-color)" rx="1"/>`;
-          continue;
-        }
-
-        const isEmpty = val === null || (rangeMode && val.min == null && val.max == null && val.mean == null);
-        if (isEmpty) {
-          bars += `<rect x="${xBar.toFixed(1)}" y="${(pad.top + plotH - 1).toFixed(1)}" width="${barW.toFixed(1)}" height="1" fill="var(--divider-color)" rx="1"/>`;
-          continue;
-        }
-
-        const isCurrentMonthOfCurrentSeries = isCurrentSeries && m === currentMonth;
-        const fill = isCurrentSeries
-          ? (isCurrentMonthOfCurrentSeries ? this._config.color : colorDim)
-          : this._seriesColor(s, N);
-
-        // The bar itself always starts at 0, exactly like every other card
-        // type — in range mode its height is the monthly mean. Min/max is a
-        // separate whisker overlay on the same (left) axis, not a change to
-        // where the bar starts.
-        const primaryVal = rangeMode ? (val.mean ?? 0) : val;
-        const bH = Math.max((Math.max(primaryVal, 0) / maxVal) * plotH, 1);
-        const bY = pad.top + plotH - bH;
-        const barMonthLabel = monthStyle === 'initial' ? MONTHS_INITIAL_L[m] : MONTHS_ABBR_L[m];
-        const barTooltip = EnergyChartsByLutarym.escAttr(this._tooltipText(barMonthLabel, years[s], val));
-        // Invisible full-height hit area so hovering the empty space above a
-        // short bar still shows the tooltip. It sits BEHIND the visible bar,
-        // which is opaque and would otherwise swallow the pointer events over
-        // its own area — so the visible bar carries the same class/tooltip
-        // too, making the whole column one seamless hover target.
-        bars += `<rect class="lut-tt" data-tooltip="${barTooltip}" x="${xBar.toFixed(1)}" y="${pad.top.toFixed(1)}" width="${barW.toFixed(1)}" height="${plotH.toFixed(1)}" fill="transparent"/>`;
-        bars += `<rect class="lut-tt" data-tooltip="${barTooltip}" x="${xBar.toFixed(1)}" y="${bY.toFixed(1)}" width="${barW.toFixed(1)}" height="${bH.toFixed(1)}" fill="${fill}" rx="2"/>`;
-
-        if (rangeMode) {
-          const minV = val.min ?? primaryVal;
-          const maxV = val.max ?? primaryVal;
-          const yMin = pad.top + plotH - (Math.max(minV, 0) / maxVal) * plotH;
-          const yMax = pad.top + plotH - (Math.max(maxV, 0) / maxVal) * plotH;
-          const wx   = xBar + barW / 2;
-          const capW = Math.max(barW * 0.4, 5);
-          bars += `<line x1="${wx.toFixed(1)}" y1="${yMin.toFixed(1)}" x2="${wx.toFixed(1)}" y2="${yMax.toFixed(1)}" stroke="${colorText}" stroke-width="1.5"/>`;
-          bars += `<line x1="${(wx - capW / 2).toFixed(1)}" y1="${yMax.toFixed(1)}" x2="${(wx + capW / 2).toFixed(1)}" y2="${yMax.toFixed(1)}" stroke="${colorText}" stroke-width="1.5"/>`;
-          bars += `<line x1="${(wx - capW / 2).toFixed(1)}" y1="${yMin.toFixed(1)}" x2="${(wx + capW / 2).toFixed(1)}" y2="${yMin.toFixed(1)}" stroke="${colorText}" stroke-width="1.5"/>`;
-          // No number label here — it read as belonging to the (black) whisker
-          // rather than the (colored) bar. The summary line above the chart
-          // already gives the exact Ø/min/max figures — and now the hover
-          // tooltip on the bar itself does too.
-        } else if (this._config.showValues && isCurrentSeries && fVal > 0 && primaryVal > 0) {
-          // Value label only for the current year (otherwise too cluttered with multiple years)
-          valLabels += `<text x="${(xBar + barW / 2).toFixed(1)}" y="${(bY - 3).toFixed(1)}" text-anchor="middle" font-size="${fVal}" fill="${colorText}">${this._num(primaryVal, this._preset.decimals ?? 0)}${this._preset.valueSuffix}</text>`;
-        }
-
-        // Monthly peak power — a short tick per bar (not a line across the
-        // whole year), positioned against the shared right kW axis.
-        if (hasPeakPower) {
-          const peakVal = this._peakPowerData[s] ? this._peakPowerData[s][m] : null;
-          if (peakVal != null) {
-            const yPeak = yForRight(Math.min(Math.max(peakVal, 0), rightMax));
-            const tickW = Math.max(barW * 0.6, 5);
-            const tx = xBar + barW / 2;
-            const peakTooltip = EnergyChartsByLutarym.escAttr(`${barMonthLabel} ${years[s]}: ${t(this._hass, 'peakLabel')} ${this._num(peakVal, 1)} kW`);
-            // Invisible wider hit line — the visible tick stays the same thin 2px mark.
-            bars += `<line class="lut-tt" data-tooltip="${peakTooltip}" x1="${(tx - tickW / 2).toFixed(1)}" y1="${yPeak.toFixed(1)}" x2="${(tx + tickW / 2).toFixed(1)}" y2="${yPeak.toFixed(1)}" stroke="transparent" stroke-width="12" stroke-linecap="round"/>`;
-            bars += `<line x1="${(tx - tickW / 2).toFixed(1)}" y1="${yPeak.toFixed(1)}" x2="${(tx + tickW / 2).toFixed(1)}" y2="${yPeak.toFixed(1)}" stroke="${colorText}" stroke-width="2" stroke-linecap="round" class="lut-tt" data-tooltip="${peakTooltip}"/>`;
-          }
-        }
+    // Verlauf statt Balken (seit 2.12.0): das laufende Jahr als weiche
+    // Flaeche mit Linie, Vorjahre als gestrichelte Linien in ihren Farben.
+    // Der laufende Monat bekommt einen Punkt mit Wert-Label. Hinweise
+    // haengen an je einer unsichtbaren Monatsspalte mit allen Jahren.
+    let bars = '', xLabels = '', valLabels = '', hits = '';
+    const xOf = m => pad.left + m * slotW + slotW / 2;
+    const yOf = v => pad.top + plotH - (Math.min(Math.max(v, 0), maxVal) / maxVal) * plotH;
+    const valOf = v => v == null ? null : (rangeMode ? (v.mean ?? null) : v);
+    const fmtVal = v => `${this._num(v, this._preset.decimals ?? 0)}${this._preset.valueSuffix}`;
+    const smooth = pts => pts.map((p, i) => {
+      if (!i) return `M${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+      const q = pts[i - 1], mx = ((q.x + p.x) / 2).toFixed(1);
+      // Kontrollpunkte auf Hoehe der Endpunkte: kein Ueberschwingen unter 0
+      // oder ueber 100 %.
+      return `C${mx} ${q.y.toFixed(1)} ${mx} ${p.y.toFixed(1)} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+    }).join(' ');
+    const segmentsOf = (s, upto, pick = valOf) => {
+      const segs = []; let cur = [];
+      for (let m = 0; m <= upto; m++) {
+        const v = pick(series[s] ? series[s][m] : null);
+        if (v == null) { if (cur.length) segs.push(cur); cur = []; continue; }
+        cur.push({ x: xOf(m), y: yOf(v), v, m });
       }
+      if (cur.length) segs.push(cur);
+      return segs;
+    };
+    const lineColor = this._config.color;
+    const gid = `lutg${(this._gradSeq = (this._gradSeq || 0) + 1)}`;
+    const base = pad.top + plotH;
+    const NP = 'pointer-events="none"';
 
-      const label  = monthStyle === 'initial' ? MONTHS_INITIAL_L[m] : MONTHS_ABBR_L[m];
+    // Vorjahre zuerst, damit das laufende Jahr obenauf liegt.
+    for (let s = 0; s < lastIndex; s++) {
+      const col = this._seriesColor(s, N);
+      segmentsOf(s, 11).forEach(seg => {
+        if (seg.length === 1) {
+          bars += `<circle ${NP} cx="${seg[0].x.toFixed(1)}" cy="${seg[0].y.toFixed(1)}" r="2.2" fill="${col}"/>`;
+        } else {
+          bars += `<path ${NP} d="${smooth(seg)}" fill="none" stroke="${col}" stroke-width="1.6" stroke-dasharray="5 4" stroke-linecap="round"/>`;
+        }
+      });
+    }
+
+    // Min/Max-Band im Bereichsmodus (Akku).
+    if (rangeMode) {
+      const hiSegs = segmentsOf(lastIndex, currentMonth, v => v == null || v.max == null || v.min == null ? null : v.max);
+      hiSegs.forEach(seg => {
+        if (seg.length < 2) return;
+        const lo = seg.map(p => ({ x: p.x, y: yOf(series[lastIndex][p.m].min) })).reverse();
+        bars += `<path ${NP} d="${smooth(seg)} ${smooth(lo).replace(/^M/, 'L')} Z" fill="${lineColor}" opacity="0.16"/>`;
+      });
+    }
+
+    let bubble = null;
+    // Laufender Monat: Punkt und Wert-Label in der Akzentfarbe.
+    const curVal = valOf(series[lastIndex] ? series[lastIndex][currentMonth] : null);
+    if (curVal != null) {
+      const cx = xOf(currentMonth), cy = yOf(curVal);
+      bars += `<circle ${NP} cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.5" fill="${lineColor}" stroke="var(--card-background-color, #1c1c1c)" stroke-width="2"/>`;
+      if (this._config.showValues && fVal > 0) {
+        const lab = this._formatValue(curVal);
+        const fs = Math.max(fVal + 2, 10);
+        const bw = lab.length * fs * 0.6 + 12, bh = fs + 8;
+        let bx = Math.min(Math.max(cx - bw / 2, pad.left), pad.left + plotW - bw);
+        let by = cy - bh - 8;
+        if (by < 1) by = cy + 9;
+        bubble = { x1: bx - 2, x2: bx + bw + 2, y1: by - 2, y2: by + bh + 2 };
+        valLabels += `<g ${NP}><rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh}" rx="6" fill="${lineColor}"/>`
+          + `<text x="${(bx + bw / 2).toFixed(1)}" y="${(by + bh / 2 + fs * 0.36).toFixed(1)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${lutarymOnColor(lineColor)}">${lutarymEsc(lab)}</text></g>`;
+      }
+    }
+
+    const curSegs = segmentsOf(lastIndex, currentMonth);
+    curSegs.forEach(seg => {
+      const first = seg[0], last = seg[seg.length - 1];
+      if (seg.length > 1) {
+        bars += `<path ${NP} d="${smooth(seg)} L${last.x.toFixed(1)} ${base.toFixed(1)} L${first.x.toFixed(1)} ${base.toFixed(1)} Z" fill="url(#${gid})"/>`;
+        bars += `<path ${NP} d="${smooth(seg)}" fill="none" stroke="${lineColor}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`;
+      }
+      seg.forEach(p => {
+        if (p.m === currentMonth) return;
+        bars += `<circle ${NP} cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.6" fill="var(--card-background-color, #1c1c1c)" stroke="${lineColor}" stroke-width="1.6"/>`;
+        const lw = fmtVal(p.v).length * fVal * 0.6;
+        const hitsBubble = bubble && p.x + lw / 2 > bubble.x1 && p.x - lw / 2 < bubble.x2
+          && p.y - 7 > bubble.y1 && p.y - 7 - fVal < bubble.y2;
+        if (this._config.showValues && fVal > 0 && px >= 300 && !rangeMode && !hitsBubble) {
+          valLabels += `<text ${NP} x="${p.x.toFixed(1)}" y="${(p.y - 7).toFixed(1)}" text-anchor="middle" font-size="${fVal}" fill="var(--secondary-text-color)">${fmtVal(p.v)}</text>`;
+        }
+      });
+    });
+
+    for (let m = 0; m < 12; m++) {
+      const cx = xOf(m);
+      const label = monthStyle === 'initial' ? MONTHS_INITIAL_L[m] : MONTHS_ABBR_L[m];
       const isCurrentMonth = m === currentMonth;
       const weight = isCurrentMonth ? 'bold' : 'normal';
       const fcolor = isCurrentMonth ? colorText : 'var(--secondary-text-color)';
-      xLabels += `<text x="${cx.toFixed(1)}" y="${H - 5}" text-anchor="middle" font-size="${fMonth}" font-weight="${weight}" fill="${fcolor}">${label}</text>`;
+      const op = m > currentMonth ? ' opacity="0.5"' : '';
+      xLabels += `<text ${NP} x="${cx.toFixed(1)}" y="${H - 5}" text-anchor="middle" font-size="${fMonth}" font-weight="${weight}" fill="${fcolor}"${op}>${label}</text>`;
+
+      // Hinweis je Monat: alle Jahre, das laufende zuerst.
+      const parts = [];
+      for (let s = lastIndex; s >= 0; s--) {
+        if (s === lastIndex && m > currentMonth) continue;
+        const v = series[s] ? series[s][m] : null;
+        if (v == null || valOf(v) == null) continue;
+        parts.push(this._tooltipText(label, years[s], v));
+      }
+      if (parts.length) {
+        hits += `<rect class="lut-tt lut-col" data-tooltip="${EnergyChartsByLutarym.escAttr(parts.join('  ·  '))}" x="${(pad.left + m * slotW).toFixed(1)}" y="${pad.top.toFixed(1)}" width="${slotW.toFixed(1)}" height="${plotH.toFixed(1)}" rx="6" fill="transparent"/>`;
+      }
+
+      // Monatliche Spitzenleistung (pv): kurzer Strich je Monat des
+      // laufenden Jahres auf der rechten kW-Achse.
+      if (hasPeakPower) {
+        const peakVal = this._peakPowerData[lastIndex] ? this._peakPowerData[lastIndex][m] : null;
+        if (peakVal != null && m <= currentMonth) {
+          const yPeak = yForRight(Math.min(Math.max(peakVal, 0), rightMax));
+          const tickW = Math.max(slotW * 0.4, 6);
+          const peakTooltip = EnergyChartsByLutarym.escAttr(`${label} ${years[lastIndex]}: ${t(this._hass, 'peakLabel')} ${this._num(peakVal, 1)} kW`);
+          bars += `<line class="lut-tt" data-tooltip="${peakTooltip}" x1="${(cx - tickW / 2).toFixed(1)}" y1="${yPeak.toFixed(1)}" x2="${(cx + tickW / 2).toFixed(1)}" y2="${yPeak.toFixed(1)}" stroke="transparent" stroke-width="12" stroke-linecap="round"/>`;
+          bars += `<line class="lut-tt" data-tooltip="${peakTooltip}" x1="${(cx - tickW / 2).toFixed(1)}" y1="${yPeak.toFixed(1)}" x2="${(cx + tickW / 2).toFixed(1)}" y2="${yPeak.toFixed(1)}" stroke="${colorText}" stroke-width="2" stroke-linecap="round" opacity="0.8"/>`;
+        }
+      }
     }
 
     // Legend: one entry per displayed year — opt-in, redundant with the
@@ -4294,7 +4354,7 @@ class EnergyChartsByLutarym extends HTMLElement {
       });
     }
 
-    const unitLabel = `<text x="${(pad.left - 4).toFixed(1)}" y="${(pad.top - 10).toFixed(1)}" text-anchor="middle" font-size="${fAxis}" fill="var(--secondary-text-color)">${this._preset.unit}</text>`;
+    const unitLabel = `<text x="${(pad.left - 6).toFixed(1)}" y="${(pad.top - 10).toFixed(1)}" text-anchor="end" font-size="${fAxis}" fill="var(--secondary-text-color)" opacity="0.8">${this._preset.unit}</text>`;
 
     // Right axis — shared by the installed-capacity line and the peak-power
     // ticks. Unit label follows kWp when a capacity is configured (that's
@@ -4305,9 +4365,6 @@ class EnergyChartsByLutarym extends HTMLElement {
       : (kwp != null ? t(this._hass, 'unitKwp') : (hasDistance ? 'km' : 'kW'));
     const unitLabelRight = showRightAxis
       ? `<text x="${(pad.left + plotW + 4).toFixed(1)}" y="${(pad.top - 10).toFixed(1)}" text-anchor="start" font-size="${fAxis}" fill="var(--secondary-text-color)">${rightUnit}</text>`
-      : '';
-    const axesRight = showRightAxis
-      ? `<line x1="${(pad.left + plotW).toFixed(1)}" y1="${pad.top}" x2="${(pad.left + plotW).toFixed(1)}" y2="${(pad.top + plotH).toFixed(1)}" stroke="var(--secondary-text-color)" stroke-width="1"/>`
       : '';
     if (kwp != null) {
       const yKwp = yForRight(Math.min(kwp, rightMax));
@@ -4405,14 +4462,11 @@ class EnergyChartsByLutarym extends HTMLElement {
     }
 
 
-    const axes = `
-      <line x1="${pad.left}" y1="${pad.top}" x2="${pad.left}" y2="${pad.top + plotH}" stroke="var(--secondary-text-color)" stroke-width="1"/>
-      <line x1="${pad.left}" y1="${pad.top + plotH}" x2="${pad.left + plotW}" y2="${pad.top + plotH}" stroke="var(--secondary-text-color)" stroke-width="1"/>
-      ${axesRight}
-    `;
+    const axes = `<line x1="${pad.left}" y1="${(pad.top + plotH).toFixed(1)}" x2="${(pad.left + plotW).toFixed(1)}" y2="${(pad.top + plotH).toFixed(1)}" stroke="var(--divider-color)" stroke-width="1"/>`;
+    const defs = `<defs><linearGradient id="${gid}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${this._config.colorDim || lineColor}" stop-opacity="${this._config.colorDim ? 1 : 0.38}"/><stop offset="1" stop-color="${lineColor}" stop-opacity="0"/></linearGradient></defs>`;
 
-    return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:${H}px;display:block;">
-      ${grid}${bars}${kwpLine}${tempLine}${distanceLine}${valLabels}${xLabels}${yLabels}${yLabelsRight}${unitLabel}${unitLabelRight}${axes}${legend}
+    return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:${H}px;display:block;overflow:visible;">
+      ${defs}${grid}${axes}${hits}${bars}${kwpLine}${tempLine}${distanceLine}${valLabels}${xLabels}${yLabels}${yLabelsRight}${unitLabel}${unitLabelRight}${legend}
     </svg>`;
   }
 
@@ -4544,6 +4598,128 @@ class EnergyChartsByLutarym extends HTMLElement {
     return lutarymEsc(s);
   }
 
+  // ── Kopf der Diagrammkarten (seit 2.12.0, Stil der Abrechnungskarte) ──
+
+  _tileBg() {
+    const a = this._config.appearance;
+    return a === 'light' ? 'rgba(0,0,0,.045)'
+      : a === 'dark' ? 'rgba(255,255,255,.05)'
+      : 'var(--secondary-background-color, rgba(128,128,128,.08))';
+  }
+
+  // Zwei Kacheln (laufendes Jahr, Vorjahr) ab 300px Breite, sonst eine.
+  _tileCount(px) {
+    const n = this._seriesYears?.length || ((this._config.yearsBack ?? 1) + 1);
+    return n > 1 && (px === 0 || px >= 300) ? 2 : 1;
+  }
+
+  // Abweichung des laufenden Jahres zum Vorjahr. Summen-Vorlagen
+  // vergleichen mit dem gleichen Zeitraum des Vorjahres (der laufende
+  // Monat anteilig), Durchschnitte mit dem Vorjahreswert. Prozent-Vorlagen
+  // zeigen die Differenz in Prozentpunkten.
+  _yearDelta(currentMonth) {
+    const years = this._seriesYears || [];
+    const L = years.length - 1;
+    if (L < 1) return null;
+    const mean = v => (v != null && typeof v === 'object') ? v.mean : v;
+    const cur = mean(this._summary(this._seriesData[L] || [], L));
+    let ref;
+    if (this._preset.aggregate === 'avg') {
+      ref = mean(this._summary(this._seriesData[L - 1] || [], L - 1));
+    } else {
+      const prev = this._seriesData[L - 1] || [];
+      const b = lutarymMonthBounds(lutarymServerTz(this._hass), years[L]);
+      const now = Date.now();
+      const f = Math.min(1, Math.max(0, (now - b[currentMonth]) / Math.max(1, b[currentMonth + 1] - b[currentMonth])));
+      let sum = 0, any = false;
+      for (let m = 0; m <= currentMonth; m++) {
+        const v = prev[m];
+        if (v == null) continue;
+        any = true;
+        sum += m === currentMonth ? v * f : v;
+      }
+      ref = any ? sum : null;
+    }
+    if (cur == null || ref == null) return null;
+    const pts = this._preset.valueSuffix === '%';
+    if (!pts && !(ref > 0)) return null;
+    const d = pts ? cur - ref : (cur - ref) / ref * 100;
+    let cls = '';
+    if (!this._preset.neutralDelta && Math.abs(d) >= 0.05) {
+      const better = this._preset.lowerIsBetter ? d < 0 : d > 0;
+      cls = better ? 'good' : 'bad';
+    }
+    const txt = `${d >= 0 ? '+' : '−'}${this._num(Math.abs(d), 1)}${pts ? ` ${t(this._hass, 'chPts')}` : ' %'}`;
+    const label = this._preset.aggregate === 'avg'
+      ? t(this._hass, 'chVsYear', { y: years[L - 1] })
+      : t(this._hass, 'chVsPeriod');
+    const tip = this._preset.aggregate === 'avg' ? '' : t(this._hass, 'chVsPeriodTip');
+    return { txt, cls, label, tip };
+  }
+
+  _chartHeader(currentMonth, px) {
+    const hass = this._hass;
+    const years = this._seriesYears || [];
+    const L = years.length - 1;
+    const isAvg = this._preset.aggregate === 'avg';
+    const unit = this._preset.unit;
+    const dec = this._preset.decimals ?? (isAvg ? 1 : 0);
+    const rangeMode = this._isRangeMode();
+    const big = v => {
+      const m = (v != null && typeof v === 'object') ? v.mean : v;
+      if (m == null) return `<span class="ch-val">–</span>`;
+      return `<span class="ch-val">${this._num(m, dec)}</span>${unit ? `<span class="ch-unit">${unit}</span>` : ''}`;
+    };
+    const label = y => t(hass, isAvg ? 'chAvg' : 'chSum', { y });
+    const sumOf = idx => this._summary(this._seriesData[idx] || [], idx);
+    const cur = sumOf(L);
+
+    const older = years.slice(0, Math.max(0, L - 1)).reverse();
+    const sub = L > 0
+      ? t(hass, 'chCompare', { y: years[L], p: years.slice(0, L).reverse().join(', ') })
+      : String(years[L] ?? '');
+
+    const dl = this._yearDelta(currentMonth);
+    let curLine = dl ? `<div class="ch-dl ${dl.cls}"${dl.tip ? ` title="${lutarymEsc(dl.tip)}"` : ''}>${dl.txt} ${lutarymEsc(dl.label)}</div>` : '';
+    if (rangeMode && cur && cur.min != null && cur.max != null) {
+      const sfx = this._preset.valueSuffix;
+      curLine += `<div class="ch-dl">${lutarymEsc(t(hass, 'chRange', { min: this._num(cur.min, 0) + sfx, max: this._num(cur.max, 0) + sfx }))}</div>`;
+    }
+    const curTile = `<div class="ch-tile">
+        <div class="ch-th"><span>${lutarymEsc(label(years[L]))}</span><span class="ch-badge solid">${t(hass, 'chLive')}</span></div>
+        <div class="ch-vl">${big(cur)}</div>${curLine}
+      </div>`;
+    let prevTile = '';
+    if (this._tileCount(px) === 2) {
+      const olderTxt = older.map(y => `${y}: ${this._formatSummary(sumOf(years.indexOf(y)))}`).join(' · ');
+      prevTile = `<div class="ch-tile prev">
+          <div class="ch-th"><span>${lutarymEsc(label(years[L - 1]))}</span><span class="ch-badge">${t(hass, 'chPrev')}</span></div>
+          <div class="ch-vl">${big(sumOf(L - 1))}</div>
+          <div class="ch-dl">${lutarymEsc(olderTxt || t(hass, 'chFullYear'))}</div>
+        </div>`;
+    }
+    return `<div class="ch-sub">${lutarymEsc(sub)}</div><div class="ch-tiles">${curTile}${prevTile}</div>`;
+  }
+
+  // Jahresbalken unter dem Diagramm (nur Summen-Vorlagen mit Vorjahr):
+  // wie weit das laufende Jahr im Vergleich zum ganzen Vorjahr ist.
+  _hasYearBar(px) {
+    const n = this._seriesYears?.length || ((this._config.yearsBack ?? 1) + 1);
+    return this._preset.aggregate !== 'avg' && n > 1 && (px === 0 || px >= 280);
+  }
+
+  _yearBar(px) {
+    if (!this._hasYearBar(px)) return '';
+    const years = this._seriesYears || [];
+    const L = years.length - 1;
+    const cur = this._summary(this._seriesData[L] || [], L);
+    const prev = this._summary(this._seriesData[L - 1] || [], L - 1);
+    if (cur == null || !(prev > 0)) return '';
+    const r = cur / prev;
+    return `<div class="ch-yb"><div class="ch-prog"><div class="ch-fill" style="width:${(Math.min(1, Math.max(0, r)) * 100).toFixed(2)}%"></div></div>
+      <div class="ch-pl"><span>${lutarymEsc(t(this._hass, 'chYear', { y: years[L] }))}</span><span>${lutarymEsc(t(this._hass, 'chOfPrev', { pct: this._num(r * 100, 1), y: years[L - 1] }))}</span></div></div>`;
+  }
+
   // ── Render ────────────────────────────────────────────────────────────
 
   _render() {
@@ -4568,16 +4744,10 @@ class EnergyChartsByLutarym extends HTMLElement {
     } else if (this._error) {
       body = `<div class="error">${lutarymEsc(t(hass, 'error', { msg: this._error }))}</div>`;
     } else {
-      const showTotal = px === 0 || px >= 280;
-      const totalsItems = years.map((yr, idx) => {
-        const isCurrentSeries = idx === lastIndex;
-        const dotColor = isCurrentSeries ? this._config.color : this._seriesColor(idx, years.length);
-        const sum = this._summary(this._seriesData[idx] || [], idx);
-        return `<span class="tot-item"><span class="dot" style="background:${dotColor}"></span>${yr}: <strong>${this._formatSummary(sum)}</strong></span>`;
-      }).join('');
       body = `
-        ${showTotal ? `<div class="totals">${totalsItems}</div>` : ''}
+        ${this._chartHeader(currentMonth, px)}
         <div class="chart-wrap">${this._buildChart(currentMonth)}</div>
+        ${this._yearBar(px)}
       `;
     }
 
@@ -4600,28 +4770,38 @@ class EnergyChartsByLutarym extends HTMLElement {
           min-width: 0;
         }
         .card-header {
-          padding: 14px 14px 2px;
+          padding: 16px 18px 0;
           font-size: ${this._config.titleFontSize}px;
           font-weight: 600;
-          letter-spacing: 0.02em;
-          color: var(--primary-text-color);
-          flex-shrink: 0;
-          min-width: 0;
-        }
-        .totals {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 4px 16px;
-          padding: 6px 14px 8px;
-          font-size: 12px;
+          letter-spacing: 0.03em;
+          text-transform: uppercase;
           color: var(--secondary-text-color);
           flex-shrink: 0;
           min-width: 0;
         }
-        .tot-item { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
-        .dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
+        .ch-sub { font-size: 12.5px; color: var(--secondary-text-color); padding: 3px 18px 0; }
+        .ch-tiles { display: grid; grid-template-columns: repeat(${this._tileCount(px)}, minmax(0, 1fr)); gap: 10px; padding: 12px 18px 6px; flex-shrink: 0; }
+        .ch-tile { border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; min-width: 0;
+                   background: ${this._tileBg()}; border: 1px solid transparent; }
+        .ch-tile.prev { background: transparent; border: 1px dashed var(--divider-color, rgba(128,128,128,.4)); }
+        .ch-th { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; color: var(--secondary-text-color); white-space: nowrap; }
+        .ch-th span:first-child { overflow: hidden; text-overflow: ellipsis; }
+        .ch-badge { font-size: 10.5px; line-height: 1; padding: 3px 6px; border-radius: 4px; border: 1px solid var(--divider-color, rgba(128,128,128,.4)); color: var(--secondary-text-color); white-space: nowrap; }
+        .ch-badge.solid { background: ${this._config.color}; border-color: ${this._config.color}; color: ${lutarymOnColor(this._config.color)}; font-weight: 500; }
+        .ch-vl { display: flex; align-items: baseline; gap: 4px; min-width: 0; white-space: nowrap; overflow: hidden; }
+        .ch-val { font-size: 1.45rem; font-weight: 600; line-height: 1.15; color: var(--primary-text-color); font-variant-numeric: tabular-nums; }
+        .ch-tile.prev .ch-val { color: var(--secondary-text-color); }
+        .ch-unit { font-size: 12px; color: var(--secondary-text-color); }
+        .ch-dl { font-size: 11.5px; font-weight: 500; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ch-dl.good { color: var(--success-color, #22c55e); }
+        .ch-dl.bad { color: var(--error-color, #ef4444); }
+        .ch-yb { padding: 0 18px 14px; flex-shrink: 0; }
+        .ch-prog { height: 8px; border-radius: 4px; background: var(--divider-color, rgba(128,128,128,.2)); overflow: hidden; }
+        .ch-fill { height: 100%; border-radius: 4px; background: ${this._config.color}; }
+        .ch-pl { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--secondary-text-color); margin-top: 6px; }
+        .chart-wrap svg rect.lut-col:hover { fill: var(--secondary-text-color); fill-opacity: 0.08; }
         .chart-wrap {
-          padding: 0 6px 10px;
+          padding: 4px 10px 10px;
           flex: 1 1 auto;
           min-height: 0;
           min-width: 0;

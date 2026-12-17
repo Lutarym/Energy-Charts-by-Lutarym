@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](README.de.md) · [Français](README.fr.md) · [日本語](README.ja.md)
 
-Version 2.11.0 · [Changelog](CHANGELOG.md)
+Version 2.12.0 · [Changelog](CHANGELOG.md)
 
 Lovelace Custom Card for Home Assistant. A single card whose behaviour is
 chosen via `card_type` in a visual configuration form. Most types draw
@@ -14,6 +14,18 @@ billing period cards show the meter reading at contract start and end,
 for consumption and for feed-in. The card and its editor speak four languages, English, German,
 French and Japanese, following `hass.language` automatically; any other
 language setting falls back to English.
+
+## Look of the chart cards
+
+Since 2.12.0 the chart cards share the style of the billing period card: an
+uppercase title, two tiles at the top (the current year with a "running"
+badge and its difference to the previous year, the previous year with a
+dashed frame) and below them the year as a smooth area with a line. Previous
+years are dashed lines, the current month has a dot with a value label. For
+sums (kWh) the difference is measured against the same period of the
+previous year, and a bar at the bottom shows how far the current year has
+come compared with the whole previous year. Green means better, red worse
+(for consumption less is better; the battery shows no colour).
 
 ## Card types
 
@@ -454,7 +466,7 @@ browser. Numbers follow the number format in your Home Assistant profile.
 type: custom:energy-charts-by-lutarym
 card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | overview | overview_feedin | rooms | billing | billing_feedin
 years_back: 2             # optional: 0 | 1 | 2 | 3 additional previous years (default: 1); bar presets only
-show_values: true         # optional: the number above each bar (not the axis scale), default: true; bar presets
+show_values: true         # optional: label at the current month and small values at the other months, default: true
 show_legend: false        # optional: small year swatches inside the chart, default: false
 y_max: null               # optional: fixed top value for the Y-axis (leave empty for automatic)
 y_headroom: 20            # optional: extra % space above the highest bar in automatic mode (default: 20)
@@ -522,15 +534,15 @@ rooms:
 color: "#f59e0b"         # main color for the current year
 color_prev: "#888888"    # color for the immediate previous year
 color_text: "#1c1c1c"    # text/value color (default: follows theme)
-color_dim: "#f59e0b55"   # muted color (past months, current year)
+color_dim: "#f59e0b55"   # fill of the area under the current-year line
 appearance: auto          # auto | light | dark
 title: "My title"         # optional: overrides the preset title
 title_font_size: 14       # optional, default 14px
 label_font_size: 10       # optional, default: automatic
 ```
 
-Hovering a bar with the mouse shows a small tooltip with month, year, and
-the exact value (Ø with min/max range in the akku min/max mode; peak-power
+Hovering or tapping a month shows a small tooltip with the month and the
+exact value of every displayed year (Ø with min/max range in the akku min/max mode; peak-power
 ticks on the pv preset show their own value too).
 
 ### Presets overview

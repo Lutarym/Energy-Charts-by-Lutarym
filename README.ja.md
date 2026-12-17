@@ -2,7 +2,7 @@
 
 [English](README.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · **日本語**
 
-バージョン 2.11.0 · [変更履歴](CHANGELOG.md)
+バージョン 2.12.0 · [変更履歴](CHANGELOG.md)
 
 Home Assistant 用の Lovelace カスタムカードです。1枚のカードの動作を、視覚的な
 設定フォームの `card_type` で選びます。ほとんどの種類は月ごとの棒グラフを描き
@@ -10,6 +10,14 @@ Home Assistant 用の Lovelace カスタムカードです。1枚のカードの
 3種類は数値の概要を表示します（電力概要と売電の概要は前年と並べた月ごとの棒付き、そして部屋別エネルギー）。検針期間カードは買電と売電について、契約開始時と終了時の指示数を表示します。
 カードとエディターは英語・ドイツ語・フランス語・日本語の4言語に対応し、
 `hass.language` に自動で従います。それ以外の言語設定では英語になります。
+
+## グラフカードの見た目
+
+2.12.0 から、グラフカードは検針期間カードと同じスタイルです。大文字のタイトル、
+上に2つのタイル（「進行中」バッジと前年との差を示す今年、破線枠の前年）、その下に
+今年を滑らかな面と線で表示します。前年は破線、今月は値ラベル付きの点です。合計
+（kWh）では前年同期と比較し、下のバーで前年全体に対する今年の進み具合を示します。
+緑は良い、赤は悪い方向です（使用量は少ないほど良く、蓄電池は色を付けません）。
 
 ## カードの種類
 
@@ -407,7 +415,7 @@ Home Assistant のプロフィールの数値形式に従います。
 type: custom:energy-charts-by-lutarym
 card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | overview | overview_feedin | rooms | billing | billing_feedin
 years_back: 2             # 任意：0 | 1 | 2 | 3 追加で表示する過去の年数（既定：1）。棒グラフのプリセットのみ
-show_values: true         # 任意：各バーの上の数値（軸の目盛りではありません）、既定：true。棒グラフのプリセット
+show_values: true         # 任意：今月のラベルとほかの月の小さな数値、既定：true
 show_legend: false        # 任意：グラフ内の小さな年マーカー、既定：false
 y_max: null               # 任意：Y軸の上限を固定（空欄で自動）
 y_headroom: 20            # 任意：自動モードで最も高いバーの上に確保する余白（%、既定：20）
@@ -475,14 +483,14 @@ rooms:
 color: "#f59e0b"         # 本年のメインカラー
 color_prev: "#888888"    # 直前の前年の色
 color_text: "#1c1c1c"    # 文字と数値の色（既定：テーマに従う）
-color_dim: "#f59e0b55"   # 控えめな色（本年の過ぎた月）
+color_dim: "#f59e0b55"   # 本年の線の下の面の色
 appearance: auto          # auto | light | dark
 title: "任意のタイトル"    # 任意：プリセットのタイトルを上書きします
 title_font_size: 14       # 任意、既定 14px
 label_font_size: 10       # 任意、既定：自動
 ```
 
-バーにマウスを重ねると、月・年・正確な値を示す小さなツールチップが表示されます
+月にマウスを重ねるかタップすると、表示中の各年の正確な値を示す小さなツールチップが表示されます
 （akku の最小／最大表示では Ø と最小／最大の範囲。pv プリセットのピーク電力の
 線にも値が表示されます）。
 
