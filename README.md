@@ -2,11 +2,11 @@
 
 **English** · [Deutsch](README.de.md) · [Français](README.fr.md) · [日本語](README.ja.md)
 
-Version 2.13.0 · [Changelog](CHANGELOG.md)
+Version 2.13.3 · [Changelog](CHANGELOG.md)
 
 Lovelace Custom Card for Home Assistant. A single card whose behaviour is
 chosen via `card_type` in a visual configuration form. Most types draw
-monthly bar charts (current year vs. up to 3 previous years); a few draw a
+monthly charts (current year vs. the previous year); a few draw a
 computed ratio (efficiency, self-consumption, COP), one shows the energy
 per room; the billing period cards show the meter reading at contract start and end,
 for consumption and for feed-in. The card and its editor speak four languages, English, German,
@@ -20,8 +20,9 @@ uppercase title, one compact line with the yearly value of every displayed
 year (the current year in bold with its difference to the previous year,
 green when better, red when worse; for consumption less is better, the
 battery shows no colour) and below it the year as a smooth area with a line.
-Previous years are dashed lines; only the current month carries a value
-label, all other values are read from the axes or the tooltip. For sums
+Previous years are dashed lines; the current month is marked with a dot.
+There are no numbers inside the chart: values are read from the axes or the
+tooltip. For sums
 (kWh) the difference is measured against the same period of the previous
 year.
 
@@ -154,11 +155,11 @@ Monthly heat-pump energy in kWh (monthly sum). Optional overlay:
 - `temperature_entity`: an outdoor-temperature sensor. Draws a temperature
   line on its own right-hand °C scale (this axis has a real min **and** max,
   since winter months go negative). Resolution via `temp_mode`:
-  - `daily` (default): one point per calendar day, matching Home
-    Assistant's own history graph. Auto-simplifies to a monthly min/max
-    band below ~500px card width, then to a plain monthly average line below
-    ~280px, computed from the same daily data with no extra request.
-  - `minmax`: a monthly min/max band plus a mean line, always.
+  - `minmax` (default): a monthly min/max band plus a mean line.
+  - `daily`: one point per calendar day, matching Home Assistant's own
+    history graph. Auto-simplifies to the monthly min/max band below ~500px
+    card width, then to a plain monthly average line below ~280px, computed
+    from the same daily data with no extra request.
   - `mean`: a plain monthly average line, always.
 
 Default entity: `sensor.waermepumpe`.
@@ -390,8 +391,6 @@ browser. Numbers follow the number format in your Home Assistant profile.
 ```yaml
 type: custom:energy-charts-by-lutarym
 card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | rooms | billing | billing_feedin
-years_back: 2             # optional: 0 | 1 | 2 | 3 additional previous years (default: 1); bar presets only
-show_values: true         # optional: value label at the current month, default: true
 show_legend: false        # optional: small year swatches inside the chart, default: false
 y_max: null               # optional: fixed top value for the Y-axis (leave empty for automatic)
 y_headroom: 20            # optional: extra % space above the highest bar in automatic mode (default: 20)
@@ -405,7 +404,7 @@ power_entity: sensor.xyz  # instantaneous power sensor: monthly peak as a tick p
 
 # --- wp / klima only ---
 temperature_entity: sensor.aussentemperatur # outdoor temp: temperature line
-temp_mode: daily          # daily | minmax | mean (default: daily)
+temp_mode: minmax         # minmax | daily | mean (default: minmax)
 color_temp: "#0ea5e9"    # temperature line color (default: sky blue)
 
 # --- wallbox only ---

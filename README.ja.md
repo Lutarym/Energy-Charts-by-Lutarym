@@ -2,11 +2,11 @@
 
 [English](README.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · **日本語**
 
-バージョン 2.13.0 · [変更履歴](CHANGELOG.md)
+バージョン 2.13.3 · [変更履歴](CHANGELOG.md)
 
 Home Assistant 用の Lovelace カスタムカードです。1枚のカードの動作を、視覚的な
 設定フォームの `card_type` で選びます。ほとんどの種類は月ごとの棒グラフを描き
-（本年と最大3年前まで）、いくつかは計算した比率を示し（効率、自家消費率、COP）、
+（本年と前年）、いくつかは計算した比率を示し（効率、自家消費率、COP）、
 1種類は部屋別のエネルギーを表示します。検針期間カードは買電と売電について、契約開始時と終了時の指示数を表示します。
 カードとエディターは英語・ドイツ語・フランス語・日本語の4言語に対応し、
 `hass.language` に自動で従います。それ以外の言語設定では英語になります。
@@ -16,8 +16,8 @@ Home Assistant 用の Lovelace カスタムカードです。1枚のカードの
 2.12 から、グラフカードは検針期間カードと同じスタイルです。大文字のタイトルの下に、
 表示中の各年の年間値を1行で示します（今年は太字で前年との差を表示し、良い方向なら緑、
 悪い方向なら赤。使用量は少ないほど良く、蓄電池は色を付けません）。その下に今年を
-滑らかな面と線で表示し、前年は破線です。値ラベルは今月だけに付け、ほかの値は軸か
-ツールチップで確認します。合計（kWh）では前年同期と比較します。
+滑らかな面と線で表示し、前年は破線、今月は点で示します。グラフ内に数値は表示せず、
+値は軸かツールチップで確認します。合計（kWh）では前年同期と比較します。
 
 すべてのカードは同じ大きさです。セクションダッシュボードでは5行（312 px）、
 メーソンリーダッシュボードでも同じ高さです。セクションダッシュボードでカードの
@@ -146,11 +146,11 @@ COPセンサーは瞬時値であり、その単純な時間平均は年間成�
 - `temperature_entity`：外気温センサー。右側の専用 °C 目盛りに気温の折れ線を
   描きます（冬季は氷点下になるため、この軸には実際の最小値**と**最大値があり
   ます）。解像度は `temp_mode` で指定します。
-  - `daily`（既定）：Home Assistant の履歴グラフと同じく1日1点。カード幅が
-    およそ 500px を下回ると月間の最小／最大帯に、およそ 280px を下回るとさらに
+  - `minmax`（既定）：月間の最小／最大の帯と平均線。
+  - `daily`：Home Assistant の履歴グラフと同じく1日1点。カード幅がおよそ
+    500px を下回ると月間の最小／最大の帯に、およそ 280px を下回るとさらに
     単純な月平均の折れ線に自動的に簡略化されます。いずれも同じ日次データから
     計算され、追加の問い合わせは発生しません。
-  - `minmax`：常に月間の最小／最大帯と平均線。
   - `mean`：常に単純な月平均の折れ線。
 
 既定のエンティティ：`sensor.waermepumpe`
@@ -358,8 +358,6 @@ Home Assistant のプロフィールの数値形式に従います。
 ```yaml
 type: custom:energy-charts-by-lutarym
 card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | rooms | billing | billing_feedin
-years_back: 2             # 任意：0 | 1 | 2 | 3 追加で表示する過去の年数（既定：1）。棒グラフのプリセットのみ
-show_values: true         # 任意：今月の値ラベル、既定：true
 show_legend: false        # 任意：グラフ内の小さな年マーカー、既定：false
 y_max: null               # 任意：Y軸の上限を固定（空欄で自動）
 y_headroom: 20            # 任意：自動モードで最も高いバーの上に確保する余白（%、既定：20）
@@ -373,7 +371,7 @@ power_entity: sensor.xyz  # 瞬時電力センサー：月間ピークを各バ�
 
 # --- wp / klima のみ ---
 temperature_entity: sensor.aussentemperatur # 外気温：気温の折れ線
-temp_mode: daily          # daily | minmax | mean（既定：daily）
+temp_mode: minmax         # minmax | daily | mean（既定：minmax）
 color_temp: "#0ea5e9"    # 気温の折れ線の色（既定：スカイブルー）
 
 # --- wallbox のみ ---

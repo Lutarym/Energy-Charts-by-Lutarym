@@ -4,7 +4,7 @@
  * Covers: self-sufficiency, power consumption, PV yield, wallbox, heat pump, air conditioning,
  * battery, feed-in, self-consumption, charging efficiency, COP, rooms,
  * billing period (meter reading at contract start and end)
- * Current year + previous year(s) as comparison bars
+ * Current year with the previous year as comparison
  *
  * YAML:
  *   type: custom:energy-charts-by-lutarym
@@ -30,8 +30,6 @@
  *   appearance: auto       # optional: auto | light | dark
  *   title_font_size: 14    # optional, title font size in px (default: 14)
  *   label_font_size: 10    # optional, chart label font size in px (default: automatic)
- *   years_back: 1           # optional: 0 | 1 | 2 | 3 — additional previous years, 0 = current year only (default: 1)
- *   show_values: true       # optional — value label at the current month, default: true
  *   stat_mode: mean         # optional, only for presets with a range option (currently "akku"): mean | minmax
  *                            # "minmax" keeps the bar itself anchored at 0 (height = monthly mean, same as
  *                            # every other card type) and overlays the monthly min/max as a whisker (a
@@ -45,7 +43,7 @@
  *   temperature_entity: sensor.aussentemperatur # optional, only for "wp"/"klima": outdoor temperature sensor —
  *                             # draws a connected line (current year only) on its own right-hand °C axis (which,
  *                             # unlike kW, has a real negative-capable min/max range).
- *   temp_mode: daily         # optional, only with temperature_entity set: daily | minmax | mean
+ *   temp_mode: minmax        # optional, only with temperature_entity set: minmax (band, default) | daily | mean
  *                             # "daily" is one point per calendar day; auto-degrades to "minmax" (monthly
  *                             # min/max band + mean line) below ~500px card width, then to "mean" (plain
  *                             # monthly average line) below ~280px — no re-fetch needed, computed client-side
@@ -64,7 +62,7 @@
  * plus optional overrides can be chosen conveniently in the visual editor.
  */
 
-const CARD_VERSION = "2.13.0";
+const CARD_VERSION = "2.13.3";
 
 // ── Simple i18n helper (falls back to English) ─────────────────────────
 
@@ -125,14 +123,6 @@ const I18N = {
     editorTitleFontSizeHint: 'Default: 14px',
     editorLabelFontSize: 'Label font size',
     editorLabelFontSizeHint: 'Month, axis and value labels. Default: automatic',
-    editorYearsBack: 'Years back',
-    editorYearsBackHint: 'How many past years to show in addition to the current year',
-    yearsBack0: 'Current year only (no comparison)',
-    yearsBack1: '1 year back (2 years total)',
-    yearsBack2: '2 years back (3 years total)',
-    yearsBack3: '3 years back (4 years total)',
-    editorShowValues: 'Show values in chart',
-    editorShowValuesHint: 'Value label at the current month; other values via the axes and the tooltip',
     editorShowLegend: 'Legend inside chart',
     editorShowLegendHint: 'Small year swatches in the chart. Off by default, the summary line above already shows them',
     editorYMax: 'Axis maximum',
@@ -150,9 +140,9 @@ const I18N = {
     editorTemperatureEntity: 'Outdoor temperature entity',
     editorTemperatureEntityHint: 'Optional. Shows a line for the outdoor temperature',
     editorTempMode: 'Temperature display',
-    editorTempModeHint: 'Daily auto-simplifies to a min/max band, then to a plain average, on narrow cards',
+    editorTempModeHint: 'Default: monthly min/max band with the average as a line. Daily simplifies to the band on narrow cards',
     tempModeDaily: 'Daily',
-    tempModeMinMax: 'Monthly min/max range',
+    tempModeMinMax: 'Monthly min/max band',
     tempModeMean: 'Monthly average',
     editorDistanceEntity: 'Distance driven entity',
     editorDistanceEntityHint: 'Optional. Odometer or trip sensor, shows a line for km driven per month',
@@ -213,7 +203,6 @@ const I18N = {
     blLength: 'Period',
     blProgress: '{pct} % of the contract year',
     blPeriod: 'Contract year {from} – {to}',
-    blCurrent: 'Current reading {time} · {value}',
     blDone: 'Period completed · next one running since {date}',
     blNotStarted: 'Contract starts on {date}',
     blNoStart: 'Enter the contract start (reading date) in the card editor.',
@@ -295,14 +284,6 @@ const I18N = {
     editorTitleFontSizeHint: 'Standard: 14px',
     editorLabelFontSize: 'Schriftgröße Beschriftung',
     editorLabelFontSizeHint: 'Monats-, Achsen- und Wertebeschriftung. Standard: automatisch',
-    editorYearsBack: 'Jahre zurück',
-    editorYearsBackHint: 'Wie viele vergangene Jahre zusätzlich zum aktuellen Jahr angezeigt werden',
-    yearsBack0: 'Nur aktuelles Jahr (kein Vergleich)',
-    yearsBack1: '1 Jahr zurück (2 Jahre gesamt)',
-    yearsBack2: '2 Jahre zurück (3 Jahre gesamt)',
-    yearsBack3: '3 Jahre zurück (4 Jahre gesamt)',
-    editorShowValues: 'Zahlenwerte im Diagramm anzeigen',
-    editorShowValuesHint: 'Wert-Label am laufenden Monat; übrige Werte über Achsen und Tooltip',
     editorShowLegend: 'Legende im Diagramm',
     editorShowLegendHint: 'Kleine Jahres-Marker im Diagramm. Standard aus, die Summenzeile oben zeigt sie bereits',
     editorYMax: 'Achsen-Maximum',
@@ -320,9 +301,9 @@ const I18N = {
     editorTemperatureEntity: 'Außentemperatur-Entity',
     editorTemperatureEntityHint: 'Optional. Zeigt eine Linie für die Außentemperatur',
     editorTempMode: 'Temperatur-Darstellung',
-    editorTempModeHint: 'Täglich vereinfacht sich bei schmalen Karten automatisch zu Min/Max, dann zum reinen Durchschnitt',
+    editorTempModeHint: 'Standard: monatliches Min/Max-Band mit dem Durchschnitt als Linie. Täglich vereinfacht sich auf schmalen Karten zum Band',
     tempModeDaily: 'Täglich',
-    tempModeMinMax: 'Monatlicher Min/Max-Bereich',
+    tempModeMinMax: 'Monatliches Min/Max-Band',
     tempModeMean: 'Monatlicher Durchschnitt',
     editorDistanceEntity: 'Kilometer-Entity',
     editorDistanceEntityHint: 'Optional. Kilometerstand- oder Fahrten-Sensor, zeigt eine Linie für gefahrene km pro Monat',
@@ -383,7 +364,6 @@ const I18N = {
     blLength: 'Zeitraum',
     blProgress: '{pct} % des Vertragsjahres',
     blPeriod: 'Vertragsjahr {from} – {to}',
-    blCurrent: 'Aktueller Stand {time} · {value}',
     blDone: 'Zeitraum abgeschlossen · neuer läuft seit {date}',
     blNotStarted: 'Vertrag beginnt am {date}',
     blNoStart: 'Trage im Karten-Editor den Vertragsbeginn (Ablesedatum) ein.',
@@ -465,14 +445,6 @@ const I18N = {
     editorTitleFontSizeHint: 'Par défaut : 14px',
     editorLabelFontSize: 'Taille des libellés',
     editorLabelFontSizeHint: 'Libellés des mois, des axes et des valeurs. Par défaut : automatique',
-    editorYearsBack: 'Années précédentes',
-    editorYearsBackHint: 'Nombre d\'années passées affichées en plus de l\'année en cours',
-    yearsBack0: 'Année en cours uniquement (sans comparaison)',
-    yearsBack1: '1 année précédente (2 années au total)',
-    yearsBack2: '2 années précédentes (3 années au total)',
-    yearsBack3: '3 années précédentes (4 années au total)',
-    editorShowValues: 'Afficher les valeurs dans le graphique',
-    editorShowValuesHint: 'Étiquette du mois en cours ; les autres valeurs via les axes et l\'infobulle',
     editorShowLegend: 'Légende dans le graphique',
     editorShowLegendHint: 'Petits repères d\'année dans le graphique. Désactivé par défaut, la ligne de synthèse au-dessus les affiche déjà',
     editorYMax: 'Maximum de l\'axe',
@@ -490,9 +462,9 @@ const I18N = {
     editorTemperatureEntity: 'Entité température extérieure',
     editorTemperatureEntityHint: 'Facultatif. Affiche une courbe de la température extérieure',
     editorTempMode: 'Affichage de la température',
-    editorTempModeHint: 'Le mode quotidien se simplifie automatiquement en plage min/max, puis en simple moyenne, sur les cartes étroites',
+    editorTempModeHint: 'Par défaut : bande min/max mensuelle avec la moyenne en ligne. Le mode quotidien se simplifie en bande sur les cartes étroites',
     tempModeDaily: 'Quotidien',
-    tempModeMinMax: 'Plage min/max mensuelle',
+    tempModeMinMax: 'Bande min/max mensuelle',
     tempModeMean: 'Moyenne mensuelle',
     editorDistanceEntity: 'Entité kilométrage',
     editorDistanceEntityHint: 'Facultatif. Compteur kilométrique ou capteur de trajet, affiche une courbe des km parcourus par mois',
@@ -553,7 +525,6 @@ const I18N = {
     blLength: 'Période',
     blProgress: '{pct} % de l\'année contractuelle',
     blPeriod: 'Année contractuelle {from} – {to}',
-    blCurrent: 'Index actuel {time} · {value}',
     blDone: 'Période terminée · la suivante court depuis le {date}',
     blNotStarted: 'Le contrat commence le {date}',
     blNoStart: 'Indiquez le début du contrat (date de relevé) dans l\'éditeur de carte.',
@@ -635,14 +606,6 @@ const I18N = {
     editorTitleFontSizeHint: '既定値：14px',
     editorLabelFontSize: 'ラベルの文字サイズ',
     editorLabelFontSizeHint: '月・軸・数値のラベル。既定値は自動',
-    editorYearsBack: 'さかのぼる年数',
-    editorYearsBackHint: '本年に加えて表示する過去の年数',
-    yearsBack0: '本年のみ（比較なし）',
-    yearsBack1: '1年前まで（計2年）',
-    yearsBack2: '2年前まで（計3年）',
-    yearsBack3: '3年前まで（計4年）',
-    editorShowValues: 'グラフに数値を表示',
-    editorShowValuesHint: '今月の値ラベル。ほかの値は軸とツールチップで確認できます',
     editorShowLegend: 'グラフ内に凡例',
     editorShowLegendHint: 'グラフ内の小さな年マーカー。既定はオフで、上の集計行にすでに表示されています',
     editorYMax: '軸の最大値',
@@ -660,9 +623,9 @@ const I18N = {
     editorTemperatureEntity: '外気温エンティティ',
     editorTemperatureEntityHint: '任意。外気温の折れ線を表示します',
     editorTempMode: '気温の表示',
-    editorTempModeHint: '「日ごと」は幅の狭いカードでは自動的に最小／最大、さらに単純平均へ簡略化されます',
+    editorTempModeHint: '既定：月間の最小／最大の帯と平均の線。「日ごと」は幅の狭いカードでは帯に簡略化されます',
     tempModeDaily: '日ごと',
-    tempModeMinMax: '月間の最小／最大',
+    tempModeMinMax: '月間の最小／最大の帯',
     tempModeMean: '月間平均',
     editorDistanceEntity: '走行距離エンティティ',
     editorDistanceEntityHint: '任意。オドメーターまたは走行距離センサー。月ごとの走行距離を折れ線で表示します',
@@ -723,7 +686,6 @@ const I18N = {
     blLength: '期間',
     blProgress: '契約年の{pct} %',
     blPeriod: '契約年 {from}～{to}',
-    blCurrent: '現在の指示数 {time}・{value}',
     blDone: '期間終了・{date}から次の期間',
     blNotStarted: '契約開始日 {date}',
     blNoStart: 'カードエディターで契約開始日（検針日）を入力してください。',
@@ -1866,10 +1828,9 @@ class EnergyChartsByLutarym extends HTMLElement {
     this._isRooms = false;
 
     const newEntity = config.entity ?? preset.entity;
-    // Ohne Pruefung ergab years_back: 'abc' NaN und damit gar kein Jahr,
-    // 1.5 eine Jahresschleife mit Bruchzahlen.
-    const rawYearsBack = lutarymNum(config.years_back);
-    const newYearsBack = Math.min(3, Math.max(0, Math.round(rawYearsBack ?? 1)));
+    // Seit 2.13.3 immer genau ein Vergleichsjahr: das Vorjahr. Die Option
+    // years_back gibt es nicht mehr, ein alter Wert im YAML wird ignoriert.
+    const newYearsBack = 1;
     // 'minmax' only applies for presets that opt in (supportsRange); otherwise always 'mean'.
     const newStatMode = (preset.supportsRange && config.stat_mode === 'minmax') ? 'minmax' : 'mean';
     // No default here either — this is a second, distinct entity (instantaneous power,
@@ -1879,7 +1840,7 @@ class EnergyChartsByLutarym extends HTMLElement {
     // meaningful for supportsTemperatureLine presets.
     const newTemperatureEntity = (preset.supportsTemperatureLine && config.temperature_entity) ? config.temperature_entity : '';
     const TEMP_MODES = ['daily', 'minmax', 'mean'];
-    const newTempMode = TEMP_MODES.includes(config.temp_mode) ? config.temp_mode : 'daily';
+    const newTempMode = TEMP_MODES.includes(config.temp_mode) ? config.temp_mode : 'minmax';
     // Distance driven — a cumulative counter like the energy sensor itself,
     // so it's fetched the same way ('change'/sum per month), only meaningful
     // for supportsDistanceLine presets.
@@ -1938,7 +1899,7 @@ class EnergyChartsByLutarym extends HTMLElement {
       appearance: config.appearance ?? 'auto', // 'auto' | 'light' | 'dark'
       titleFontSize: lutarymNum(config.title_font_size) || 14,
       labelFontSize: lutarymNum(config.label_font_size) || null, // null = automatic (responsive)
-      yearsBack:  newYearsBack, // 0-3, how many years in addition to the current year are shown
+      yearsBack:  newYearsBack, // immer 1: das Vorjahr als Vergleich
       statMode:   newStatMode,  // 'mean' | 'minmax' — only meaningful for presets with supportsRange
       // Installed capacity reference line — only meaningful for presets with supportsCapacityLine.
       // No default: never assume a value for a card shared publicly. Purely a display constant,
@@ -1947,7 +1908,6 @@ class EnergyChartsByLutarym extends HTMLElement {
       // Whether to show the number above each bar — applies to every card
       // type, purely a rendering choice, default on. Doesn't affect the
       // axis scale or the summary line above the chart.
-      showValues: config.show_values !== false,
       // In-chart year legend (small swatches top-right). Redundant with the
       // summary line above the chart, so off by default; opt in explicitly.
       showLegend: config.show_legend === true,
@@ -3116,10 +3076,9 @@ class EnergyChartsByLutarym extends HTMLElement {
         foot = t(hass, 'blDone', { date: day(w.nextStart) });
       } else if (w.notStarted) {
         foot = t(hass, 'blNotStarted', { date: day(S) });
-      } else if (cur) {
-        const time = cur.at ? dateFmt(cur.at, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
-        foot = t(hass, 'blCurrent', { time, value: `${num(cur.v)}${NB}kWh` });
       }
+      // Die Zeile "Aktueller Stand" entfaellt seit 2.13.2: sie liess die
+      // Karte bei 312 px Hoehe ueberlaufen.
       const missing = !start && !w.notStarted ? `<div class="bl-note">${t(hass, 'blNoStartData')}</div>` : '';
 
       inner = `<div class="bl-sub">${t(hass, 'blPeriod', { from: day(S), to: day(lastDay) })}</div>
@@ -3133,14 +3092,13 @@ class EnergyChartsByLutarym extends HTMLElement {
 
     this.shadowRoot.innerHTML = `
       <style>
-        /* Feste Hoehe wie alle Kartentypen; passt der Inhalt auf sehr
-           schmalen Karten nicht, rollt er innerhalb der Karte. */
+        /* Feste Hoehe wie alle Kartentypen, ohne Rollbalken. */
         :host { display:block; width:100%; box-sizing:border-box; ${this._appearanceCSSVars()} }
-        ha-card { width:100%; height:${this._cardHeight()}px; box-sizing:border-box; padding:16px 18px; overflow-y:auto; }
+        ha-card { width:100%; height:${this._cardHeight()}px; box-sizing:border-box; padding:16px 18px; overflow:hidden; container-type:inline-size; }
         .bl-title { font-size:${cfg.titleFontSize}px; font-weight:600; letter-spacing:.03em; text-transform:uppercase; color:var(--secondary-text-color); }
-        .bl-sub { font-size:.78rem; color:var(--secondary-text-color); margin:3px 0 14px; }
+        .bl-sub { font-size:.78rem; color:var(--secondary-text-color); margin:3px 0 12px; }
         .bl-msg { font-size:.9rem; color:var(--secondary-text-color); padding:14px 0 4px; }
-        .bl-tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:10px; }
+        .bl-tiles { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
         .bl-tile { border-radius:10px; padding:11px 12px; display:flex; flex-direction:column; gap:4px; min-width:0;
                    background:${tileBg}; border:1px solid transparent; }
         .bl-tile.open { background:transparent; border:1px dashed var(--divider-color, rgba(128,128,128,.4)); }
@@ -3149,11 +3107,11 @@ class EnergyChartsByLutarym extends HTMLElement {
         .bl-badge.solid { background:${accent}; border-color:${accent}; color:#fff; font-weight:500; }
         .bl-date { font-size:.8rem; color:var(--primary-text-color); opacity:.85; }
         .bl-vl { display:flex; align-items:baseline; gap:4px; min-width:0; }
-        .bl-val { font-size:1.45rem; font-weight:600; line-height:1.1; color:var(--primary-text-color); font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .bl-val { font-size:clamp(1.05rem, 5.2cqw, 1.45rem); font-weight:600; line-height:1.1; color:var(--primary-text-color); font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .bl-val.dim { color:var(--secondary-text-color); }
         .bl-val.pend { font-size:1.1rem; font-weight:500; }
         .bl-unit { font-size:.75rem; font-weight:400; color:var(--secondary-text-color); margin-left:4px; }
-        .bl-div { height:1px; background:var(--divider-color, rgba(128,128,128,.2)); margin:14px 0; }
+        .bl-div { height:1px; background:var(--divider-color, rgba(128,128,128,.2)); margin:12px 0; }
         .bl-stats { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
         .bl-stat { min-width:0; }
         .bl-sl { font-size:.72rem; color:var(--secondary-text-color); line-height:1.25; }
@@ -3568,23 +3526,12 @@ class EnergyChartsByLutarym extends HTMLElement {
       });
     }
 
-    let bubble = null;
-    // Laufender Monat: Punkt und Wert-Label in der Akzentfarbe.
+    // Laufender Monat: Punkt in der Akzentfarbe. Kein Wert-Label (seit
+    // 2.13.1), es verdeckte den Vormonat; Werte stehen im Tooltip.
     const curVal = valOf(series[lastIndex] ? series[lastIndex][currentMonth] : null);
     if (curVal != null) {
       const cx = xOf(currentMonth), cy = yOf(curVal);
       bars += `<circle ${NP} cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.5" fill="${lineColor}" stroke="var(--card-background-color, #1c1c1c)" stroke-width="2"/>`;
-      if (this._config.showValues && fVal > 0) {
-        const lab = this._formatValue(curVal);
-        const fs = Math.max(fVal + 2, 11);
-        const bw = lab.length * fs * 0.6 + 12, bh = fs + 8;
-        let bx = Math.min(Math.max(cx - bw / 2, pad.left), pad.left + plotW - bw);
-        let by = cy - bh - 8;
-        if (by < 1) by = cy + 9;
-        bubble = { x1: bx - 2, x2: bx + bw + 2, y1: by - 2, y2: by + bh + 2 };
-        valLabels += `<g ${NP}><rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh}" rx="6" fill="${lineColor}"/>`
-          + `<text x="${(bx + bw / 2).toFixed(1)}" y="${(by + bh / 2 + fs * 0.36).toFixed(1)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${lutarymOnColor(lineColor)}">${lutarymEsc(lab)}</text></g>`;
-      }
     }
 
     const curSegs = segmentsOf(lastIndex, currentMonth);
@@ -3711,17 +3658,28 @@ class EnergyChartsByLutarym extends HTMLElement {
         const cx = pad.left + m * slotW + slotW / 2;
         points.push({ x: cx, y: yForRight(entry.mean), entry, m });
       }
+      // Min/Max als weiches Band (seit 2.13.1, wie das Akku-Band), je
+      // zusammenhaengendem Abschnitt von Monaten mit Min und Max.
       if (tempMode === 'minmax') {
-        points.forEach(p => {
-          if (p.entry.min == null || p.entry.max == null) return;
-          const yMin = yForRight(p.entry.min);
-          const yMax = yForRight(p.entry.max);
-          tempLine += `<line x1="${p.x.toFixed(1)}" y1="${yMin.toFixed(1)}" x2="${p.x.toFixed(1)}" y2="${yMax.toFixed(1)}" stroke="${this._config.colorTemp}" stroke-width="4" stroke-linecap="round" opacity="0.35"/>`;
+        let run = [];
+        const flush = () => {
+          if (run.length >= 2) {
+            const hi = run.map(p => ({ x: p.x, y: yForRight(p.entry.max) }));
+            const lo = run.map(p => ({ x: p.x, y: yForRight(p.entry.min) })).reverse();
+            tempLine += `<path pointer-events="none" d="${smooth(hi)} ${smooth(lo).replace(/^M/, 'L')} Z" fill="${this._config.colorTemp}" opacity="0.2"/>`;
+          }
+          run = [];
+        };
+        points.forEach((p, i) => {
+          const ok = p.entry.min != null && p.entry.max != null;
+          if (!ok || (i > 0 && p.m !== points[i - 1].m + 1)) flush();
+          if (ok) run.push(p);
         });
+        flush();
       }
       if (points.length) {
-        const pathD = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
-        tempLine += `<path d="${pathD}" fill="none" stroke="${this._config.colorTemp}" stroke-width="2"/>`;
+        const pathD = smooth(points);
+        tempLine += `<path pointer-events="none" d="${pathD}" fill="none" stroke="${this._config.colorTemp}" stroke-width="1.8"/>`;
         points.forEach(p => {
           const monthLabel = monthStyle === 'initial' ? MONTHS_INITIAL_L[p.m] : MONTHS_ABBR_L[p.m];
           const tipText = tempMode === 'minmax' && p.entry.min != null && p.entry.max != null
@@ -4940,12 +4898,12 @@ class EnergyChartsByLutarymEditor extends HTMLElement {
         t(hass, 'editorTempMode'),
         t(hass, 'editorTempModeHint'),
         { select: { mode: 'dropdown', options: [
-          { value: 'daily',  label: t(hass, 'tempModeDaily') },
           { value: 'minmax', label: t(hass, 'tempModeMinMax') },
+          { value: 'daily',  label: t(hass, 'tempModeDaily') },
           { value: 'mean',   label: t(hass, 'tempModeMean') },
         ] } },
         'temp_mode',
-        this._config.temp_mode || 'daily',
+        this._config.temp_mode || 'minmax',
       ));
     }
 
@@ -4971,26 +4929,6 @@ class EnergyChartsByLutarymEditor extends HTMLElement {
         this._config[preset.secondKey],
       ));
     }
-
-    form.appendChild(this._row(
-      t(hass, 'editorYearsBack'),
-      t(hass, 'editorYearsBackHint'),
-      { select: { mode: 'dropdown', options: [
-        { value: '0', label: t(hass, 'yearsBack0') },
-        { value: '1', label: t(hass, 'yearsBack1') },
-        { value: '2', label: t(hass, 'yearsBack2') },
-        { value: '3', label: t(hass, 'yearsBack3') },
-      ] } },
-      'years_back',
-      String(this._config.years_back ?? 1),
-    ));
-
-    form.appendChild(this._toggleRow(
-      t(hass, 'editorShowValues'),
-      t(hass, 'editorShowValuesHint'),
-      'show_values',
-      this._config.show_values !== false,
-    ));
 
     form.appendChild(this._toggleRow(
       t(hass, 'editorShowLegend'),

@@ -2,12 +2,12 @@
 
 [English](README.md) · **Deutsch** · [Français](README.fr.md) · [日本語](README.ja.md)
 
-Version 2.13.0 · [Changelog](CHANGELOG.md)
+Version 2.13.3 · [Changelog](CHANGELOG.md)
 
 Lovelace Custom Card für Home Assistant. Eine einzige Karte, deren Verhalten
 über `card_type` in einem grafischen Konfigurationsformular gewählt wird. Die
-meisten Typen zeichnen monatliche Balkendiagramme (aktuelles Jahr gegen bis zu
-3 Vorjahre), einige zeigen ein berechnetes Verhältnis (Effizienz,
+meisten Typen zeichnen monatliche Diagramme (aktuelles Jahr gegen das
+Vorjahr), einige zeigen ein berechnetes Verhältnis (Effizienz,
 Eigenverbrauch, COP), eine zeigt die Energie je Raum; die Karten
 Abrechnungszeitraum zeigen
 den Zählerstand zu Vertragsbeginn und -ende, für Bezug und für Einspeisung. Karte und Editor sprechen
@@ -22,8 +22,9 @@ Großbuchstaben, darunter eine schmale Zeile mit dem Jahreswert jedes
 angezeigten Jahres (das laufende fett mit der Abweichung zum Vorjahr, grün
 wenn besser, rot wenn schlechter; bei Verbrauch ist weniger besser, der Akku
 bleibt ohne Farbe) und darunter das Jahr als weiche Fläche mit Linie.
-Vorjahre sind gestrichelte Linien; nur der laufende Monat trägt ein
-Wert-Label, alle anderen Werte liest man an den Achsen oder im Tooltip ab.
+Vorjahre sind gestrichelte Linien, der laufende Monat ist mit einem Punkt
+markiert. Zahlen stehen nicht in der Grafik, die Werte liest man an den
+Achsen oder im Tooltip ab.
 Bei Summen (kWh) zählt die Abweichung gegen den gleichen Zeitraum des
 Vorjahres.
 
@@ -164,12 +165,12 @@ Monatlicher Stromverbrauch der Wärmepumpe in kWh (Monatssumme). Optionale
   Temperaturlinie auf einer eigenen °C-Skala rechts (diese Achse hat ein
   echtes Minimum **und** Maximum, da Wintermonate ins Negative gehen).
   Auflösung über `temp_mode`:
-  - `daily` (Standard): ein Punkt je Kalendertag, wie im Verlaufsdiagramm von
-    Home Assistant. Vereinfacht sich unterhalb von etwa 500 px Kartenbreite
-    automatisch zu einem monatlichen Min/Max-Band, unterhalb von etwa 280 px
-    zu einer einfachen Monatsmittellinie, jeweils aus denselben Tagesdaten
-    ohne zusätzliche Abfrage.
-  - `minmax`: immer ein monatliches Min/Max-Band plus Mittellinie.
+  - `minmax` (Standard): ein monatliches Min/Max-Band plus Mittellinie.
+  - `daily`: ein Punkt je Kalendertag, wie im Verlaufsdiagramm von Home
+    Assistant. Vereinfacht sich unterhalb von etwa 500 px Kartenbreite
+    automatisch zum monatlichen Min/Max-Band, unterhalb von etwa 280 px zu
+    einer einfachen Monatsmittellinie, jeweils aus denselben Tagesdaten ohne
+    zusätzliche Abfrage.
   - `mean`: immer eine einfache Monatsmittellinie.
 
 Standard-Entity: `sensor.waermepumpe`.
@@ -407,8 +408,6 @@ deinem Home-Assistant-Profil.
 ```yaml
 type: custom:energy-charts-by-lutarym
 card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | rooms | billing | billing_feedin
-years_back: 2             # optional: 0 | 1 | 2 | 3 zusätzliche Vorjahre (Standard: 1); nur Balken-Vorlagen
-show_values: true         # optional: Wert-Label am laufenden Monat, Standard: true
 show_legend: false        # optional: kleine Jahres-Marker im Diagramm, Standard: false
 y_max: null               # optional: fester oberer Wert der Y-Achse (leer lassen für automatisch)
 y_headroom: 20            # optional: zusätzlicher Platz in % über dem höchsten Balken im Automatikmodus (Standard: 20)
@@ -422,7 +421,7 @@ power_entity: sensor.xyz  # Momentanleistungs-Sensor: Monatsspitze als Strich je
 
 # --- nur wp / klima ---
 temperature_entity: sensor.aussentemperatur # Außentemperatur: Temperaturlinie
-temp_mode: daily          # daily | minmax | mean (Standard: daily)
+temp_mode: minmax         # minmax | daily | mean (Standard: minmax)
 color_temp: "#0ea5e9"    # Farbe der Temperaturlinie (Standard: Himmelblau)
 
 # --- nur wallbox ---

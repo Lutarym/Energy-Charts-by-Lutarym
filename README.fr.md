@@ -2,12 +2,12 @@
 
 [English](README.md) · [Deutsch](README.de.md) · **Français** · [日本語](README.ja.md)
 
-Version 2.13.0 · [Changelog](CHANGELOG.md)
+Version 2.13.3 · [Changelog](CHANGELOG.md)
 
 Carte Lovelace personnalisée pour Home Assistant. Une seule carte dont le
 comportement se choisit avec `card_type` dans un formulaire de configuration
 graphique. La plupart des types tracent des graphiques mensuels en barres
-(année en cours contre jusqu'à 3 années précédentes), quelques-uns affichent
+(année en cours face à l'année précédente), quelques-uns affichent
 un rapport calculé (efficacité, autoconsommation, COP), un affiche l'énergie
 par pièce ; les cartes période de facturation affichent l'index au début et à la fin du
 contrat, pour le soutirage et pour l'injection. La
@@ -23,8 +23,9 @@ valeur annuelle de chaque année affichée (l'année en cours en gras avec son
 écart avec l'année précédente, en vert si mieux, en rouge si moins bien ;
 pour la consommation, moins est mieux, la batterie reste sans couleur) et en
 dessous l'année sous forme de surface lissée avec une ligne. Les années
-précédentes sont des lignes pointillées ; seul le mois en cours porte une
-étiquette, les autres valeurs se lisent sur les axes ou dans l'infobulle.
+précédentes sont des lignes pointillées, le mois en cours est marqué d'un
+point. Aucun nombre dans le graphique : les valeurs se lisent sur les axes ou
+dans l'infobulle.
 Pour les sommes (kWh), l'écart se mesure sur la même période de l'année
 précédente.
 
@@ -172,12 +173,13 @@ mois). Superposition facultative :
   courbe de température sur sa propre échelle en °C à droite (cet axe a un
   minimum **et** un maximum réels, les mois d'hiver passant sous zéro).
   Résolution via `temp_mode` :
-  - `daily` (par défaut) : un point par jour calendaire, comme le graphique
-    d'historique de Home Assistant. Se simplifie automatiquement en plage
-    mensuelle min/max en dessous d'environ 500 px de largeur de carte, puis en
-    simple courbe de moyenne mensuelle en dessous d'environ 280 px, calculée à
-    partir des mêmes données journalières sans requête supplémentaire.
-  - `minmax` : toujours une plage mensuelle min/max plus une courbe moyenne.
+  - `minmax` (par défaut) : une bande mensuelle min/max plus une courbe
+    moyenne.
+  - `daily` : un point par jour calendaire, comme le graphique d'historique
+    de Home Assistant. Se simplifie automatiquement en bande mensuelle min/max
+    en dessous d'environ 500 px de largeur de carte, puis en simple courbe de
+    moyenne mensuelle en dessous d'environ 280 px, calculée à partir des mêmes
+    données journalières sans requête supplémentaire.
   - `mean` : toujours une simple courbe de moyenne mensuelle.
 
 Entité par défaut : `sensor.waermepumpe`.
@@ -423,8 +425,6 @@ votre profil Home Assistant.
 ```yaml
 type: custom:energy-charts-by-lutarym
 card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | rooms | billing | billing_feedin
-years_back: 2             # facultatif : 0 | 1 | 2 | 3 années précédentes en plus (défaut : 1) ; préréglages en barres uniquement
-show_values: true         # facultatif : étiquette de valeur du mois en cours, défaut : true
 show_legend: false        # facultatif : petits repères d'année dans le graphique, défaut : false
 y_max: null               # facultatif : valeur haute fixe de l'axe Y (laisser vide pour automatique)
 y_headroom: 20            # facultatif : espace supplémentaire en % au-dessus de la barre la plus haute en mode automatique (défaut : 20)
@@ -438,7 +438,7 @@ power_entity: sensor.xyz  # capteur de puissance instantanée : pointe mensuelle
 
 # --- wp / klima uniquement ---
 temperature_entity: sensor.aussentemperatur # température extérieure : courbe de température
-temp_mode: daily          # daily | minmax | mean (défaut : daily)
+temp_mode: minmax         # minmax | daily | mean (défaut : minmax)
 color_temp: "#0ea5e9"    # couleur de la courbe de température (défaut : bleu ciel)
 
 # --- wallbox uniquement ---

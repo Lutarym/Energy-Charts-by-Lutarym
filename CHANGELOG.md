@@ -1,5 +1,26 @@
 # Changelog
 
+## v2.13.3
+
+- English: Chart cards always compare with exactly one year, the previous year. The `years_back` option (0 to 3 additional years) and its editor field are gone; an old value in the YAML is ignored. Billing period and rooms cards are unchanged.
+- Deutsch: Diagrammkarten vergleichen immer mit genau einem Jahr, dem Vorjahr. Die Option `years_back` (0 bis 3 zusätzliche Jahre) und ihr Editorfeld entfallen; ein alter Wert im YAML wird ignoriert. Abrechnungs- und Raum-Karte bleiben unverändert.
+- Français : les cartes graphiques comparent toujours avec exactement une année, l'année précédente. L'option `years_back` (0 à 3 années supplémentaires) et son champ d'éditeur disparaissent ; une ancienne valeur dans le YAML est ignorée. Les cartes période de facturation et pièces sont inchangées.
+- 日本語：グラフカードは常に1年分、前年と比較します。`years_back`（追加で0〜3年）の設定とエディターの項目を削除しました。YAML に残っている古い値は無視されます。検針期間カードと部屋別カードは変わりません。
+
+## v2.13.2
+
+- English: Billing period cards (consumption and feed-in): no more scroll bar. The bottom line "Current reading …" is gone, the spacing is a little tighter, the two tiles always stay side by side and their figures shrink slightly on narrow cards, so the content fits into the uniform card height. The card no longer scrolls at all.
+- Deutsch: Abrechnungskarten (Bezug und Einspeisung): kein Rollbalken mehr. Die unterste Zeile „Aktueller Stand …“ entfällt, die Abstände sind etwas enger, die beiden Kacheln bleiben immer nebeneinander und ihre Zahlen werden auf schmalen Karten etwas kleiner, damit der Inhalt in die einheitliche Kartenhöhe passt. Die Karte rollt gar nicht mehr.
+- Français : cartes période de facturation (soutirage et injection) : plus de barre de défilement. La dernière ligne « Index actuel … » disparaît, les espacements sont un peu plus serrés, les deux tuiles restent toujours côte à côte et leurs chiffres rapetissent un peu sur les cartes étroites, pour que le contenu tienne dans la hauteur uniforme. La carte ne défile plus du tout.
+- 日本語：検針期間カード（買電・売電）：スクロールバーを表示しないようにしました。最下行の「現在の指示数 …」を外し、余白を少し詰め、2つのタイルを常に横に並べ、幅の狭いカードでは数字を少し小さくして、統一したカードの高さに収まるようにしました。カードはスクロールしません。
+
+## v2.13.1
+
+- English: Chart cards: the value label at the current month is gone, because it covered the previous month; the current month keeps its dot, and values are read from the axes or the tooltip. The `show_values` option and its editor switch are gone with it. Outdoor temperature on `wp` and `klima`: the default is now `temp_mode: minmax`, drawn as a smooth min/max band with the monthly average as a line (before: daily points by default, and min/max as vertical bars). `daily` and `mean` remain selectable.
+- Deutsch: Diagrammkarten: Das Wert-Label am laufenden Monat entfällt, weil es den Vormonat verdeckte; der laufende Monat behält seinen Punkt, Werte liest man an den Achsen oder im Tooltip ab. Damit entfallen auch die Option `show_values` und ihr Schalter im Editor. Außentemperatur bei `wp` und `klima`: Standard ist jetzt `temp_mode: minmax`, gezeichnet als weiches Min/Max-Band mit dem Monatsdurchschnitt als Linie (bisher standardmäßig Tagespunkte und Min/Max als senkrechte Striche). `daily` und `mean` bleiben wählbar.
+- Français : cartes graphiques : l'étiquette de valeur du mois en cours disparaît, car elle masquait le mois précédent ; le mois en cours garde son point, et les valeurs se lisent sur les axes ou dans l'infobulle. L'option `show_values` et son interrupteur dans l'éditeur disparaissent avec elle. Température extérieure sur `wp` et `klima` : la valeur par défaut est désormais `temp_mode: minmax`, tracée en bande min/max lissée avec la moyenne mensuelle en ligne (avant : points journaliers par défaut et min/max en traits verticaux). `daily` et `mean` restent disponibles.
+- 日本語：グラフカード：今月の値ラベルは前月を隠してしまうため外しました。今月は点で示し、値は軸かツールチップで確認します。これに伴い `show_values` の設定とエディターのスイッチもなくなりました。`wp` と `klima` の外気温：既定を `temp_mode: minmax` にし、滑らかな最小／最大の帯と月平均の線で表示します（従来は既定が日ごとの点で、最小／最大は縦線）。`daily` と `mean` も引き続き選べます。
+
 ## v2.13.0
 
 - English: The card types `overview` (Electricity Overview) and `overview_feedin` (Feed-in Overview) have been removed, with their editor fields, texts and README sections. A card still configured with one of them falls back to `energy` and asks for an entity; the billing period cards cover the meter-reading side. All card types now have the same size: 5 rows in the sections dashboard (312 px) and the same height in the masonry dashboard; a row count set by resizing in the sections dashboard applies to every type. Chart cards fit their chart into that height, the billing period cards scroll inside the card if a very narrow card does not fit, and the rooms card keeps its header and share bar fixed while the room list scrolls. The rooms header is more compact (smaller figures, one line on normal widths).
