@@ -2,7 +2,7 @@
 
 [English](README.md) · [Deutsch](README.de.md) · **Français** · [日本語](README.ja.md)
 
-Version 2.7.1 · [Changelog](CHANGELOG.md)
+Version 2.8.0 · [Changelog](CHANGELOG.md)
 
 Carte Lovelace personnalisée pour Home Assistant. Une seule carte dont le
 comportement se choisit avec `card_type` dans un formulaire de configuration
@@ -10,14 +10,15 @@ graphique. La plupart des types tracent des graphiques mensuels en barres
 (année en cours contre jusqu'à 3 années précédentes), quelques-uns affichent
 un rapport calculé (efficacité, autoconsommation, COP), et trois présentent
 plutôt un résumé chiffré (aperçu électricité et aperçu injection, chacun avec
-des barres mensuelles face à l'année précédente, et énergie par pièce). La
+des barres mensuelles face à l'année précédente, et énergie par pièce) ; la
+carte période de facturation affiche l'index au début et à la fin du contrat. La
 carte et son éditeur parlent quatre langues : anglais, allemand, français et
 japonais. Ils suivent automatiquement `hass.language` ; tout autre réglage de
 langue revient à l'anglais.
 
 ## Types de carte
 
-Il existe 14 préréglages `card_type`. Chaque capture ci-dessous montre le
+Il existe 15 préréglages `card_type`. Chaque capture ci-dessous montre le
 préréglage avec sa mise en forme par défaut ; couleur, titre et entité se
 redéfinissent dans l'éditeur.
 
@@ -375,6 +376,51 @@ pv_entity: sensor.pv_ertrag
 feedin_entity: sensor.pv_feedin
 ```
 
+### billing : Période de facturation
+
+![Période de facturation](Image/Abrechnungszeitraum.png)
+
+Pas de graphique en barres. Affiche l'index du compteur à la date de relevé
+du début de contrat et, une fois l'année contractuelle écoulée, l'index du
+dernier jour ; les index de début et de fin apparaissent ainsi sans saisie.
+Entre les deux, la carte affiche la consommation à ce jour, une projection
+sur toute l'année contractuelle, les jours restants et une barre de
+progression ; la tuile de fin montre l'index projeté (marqué « prévision »)
+jusqu'à ce que le vrai soit connu.
+
+- `entity` : le compteur électrique, un compteur kWh cumulatif avec
+  statistiques à long terme (par exemple le soutirage, OBIS 1.8.0).
+  **Obligatoire.**
+- `contract_start` : date de relevé au début du contrat, `2026-03-01` (ou
+  `01.03.2026`). **Obligatoire.** La période court jusqu'à la veille de
+  l'anniversaire (ici le 28.02.2027). Ensuite la carte passe seule à l'année
+  contractuelle suivante, sans rien changer chaque année.
+- `start_reading` : index de début facultatif en kWh, par exemple celui du
+  relevé. Seulement si Home Assistant n'a pas de statistiques pour la date de
+  début ; vaut uniquement pour la première année contractuelle.
+- `live_entity` : compteur temps réel facultatif pour l'index actuel. Utile
+  quand le compteur principal transmet rarement, par exemple un compteur
+  communicant relevé deux fois par jour. Il doit afficher le même index (par
+  exemple une tête de lecture IR sur le même compteur) ; une valeur inférieure
+  à l'index de début est ignorée.
+- `show_done_days` : jours après la fin du contrat pendant lesquels la carte
+  affiche encore la période terminée avec son index de fin (défaut `30`,
+  `0` = basculer aussitôt).
+
+Début et fin viennent des statistiques horaires à long terme : l'index à
+00:00 de la date de début et à 00:00 de l'anniversaire, soit la dernière
+valeur enregistrée avant minuit. Avec un compteur relevé deux fois par jour,
+c'est le dernier relevé de la veille, la valeur qui reste valable jusqu'au
+relevé suivant.
+
+```yaml
+type: custom:energy-charts-by-lutarym
+card_type: billing
+entity: sensor.grid_import_total
+live_entity: sensor.grid_meter_realtime
+contract_start: 2026-03-01
+```
+
 ## Installation via HACS
 
 1. HACS → **⋮** → Dépôts personnalisés
@@ -406,7 +452,7 @@ votre profil Home Assistant.
 
 ```yaml
 type: custom:energy-charts-by-lutarym
-card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | overview | overview_feedin | rooms
+card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | overview | overview_feedin | rooms | billing
 years_back: 2             # facultatif : 0 | 1 | 2 | 3 années précédentes en plus (défaut : 1) ; préréglages en barres uniquement
 show_values: true         # facultatif : le nombre au-dessus de chaque barre (pas la graduation), défaut : true ; préréglages en barres
 show_legend: false        # facultatif : petits repères d'année dans le graphique, défaut : false
@@ -505,6 +551,7 @@ akku ; les traits de pointe du préréglage pv affichent aussi leur valeur).
 | overview | *(aucune)* | Aperçu électricité | `#0ea5e9` | `energy_entity`, `price_per_kwh` |
 | overview_feedin | *(aucune)* | Aperçu injection | `#ec4899` | `energy_entity`, `price_per_kwh` |
 | rooms | *(aucune)* | Consommation par pièce | `#10b981` | liste `rooms` |
+| billing | *(aucune)* | Période de facturation | `#f97316` | `contract_start` |
 
 Les entités par défaut sont des exemples ; saisissez votre propre identifiant
 d'entité dans l'éditeur. Les préréglages marqués *(aucune)* n'ont aucune

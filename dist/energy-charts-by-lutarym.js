@@ -2,13 +2,18 @@
  * energy-charts-by-lutarym.js
  * Lovelace Custom Card — combined monthly bar charts
  * Covers: self-sufficiency, power consumption, PV yield, wallbox, heat pump, air conditioning,
- * battery, feed-in, self-consumption, charging efficiency, COP, electricity overview, rooms
+ * battery, feed-in, self-consumption, charging efficiency, COP, electricity overview, rooms,
+ * billing period (meter reading at contract start and end)
  * Current year + previous year(s) as comparison bars
  *
  * YAML:
  *   type: custom:energy-charts-by-lutarym
  *   card_type: energy      # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop |
- *                          # wp | klima | akku | einspeisung | overview | overview_feedin | rooms
+ *                          # wp | klima | akku | einspeisung | overview | overview_feedin | rooms | billing
+ *   contract_start: 2026-03-01 # only for "billing": reading date at contract start. The card moves
+ *                          # on to the next contract year by itself; the period ends the day before the
+ *                          # anniversary. entity = meter reading (kWh), live_entity = optional real-time
+ *                          # meter for the current reading, start_reading = optional manual start value.
  *   entity: sensor.xyz     # optional, overrides the preset default
  *   grid_entity: sensor.xyz # required for "wallbox_eff": the grid draw. May be a POWER sensor (W/kW) or an
  *                          # ENERGY sensor (kWh). Power is integrated from its recorded hourly means into
@@ -57,7 +62,7 @@
  * plus optional overrides can be chosen conveniently in the visual editor.
  */
 
-const CARD_VERSION = "2.7.1";
+const CARD_VERSION = "2.8.0";
 
 // ── Simple i18n helper (falls back to English) ─────────────────────────
 
@@ -220,6 +225,38 @@ const I18N = {
     autoLabel: 'Automatic',
     loading: 'Loading data…',
     notConfigured: 'Select an entity in the card editor to get started.',
+    blStart: 'Start',
+    blEnd: 'End',
+    blRead: 'read',
+    blManual: 'manual',
+    blForecast: 'forecast',
+    blPending: 'pending',
+    blConsumedSoFar: 'Consumption so far',
+    blConsumed: 'Consumption',
+    blProjected: 'Projection',
+    blRemaining: 'Remaining',
+    blDays: 'days',
+    blPerDay: 'Ø per day',
+    blLength: 'Period',
+    blProgress: '{pct} % of the contract year',
+    blPeriod: 'Contract year {from} – {to}',
+    blCurrent: 'Current reading {time} · {value}',
+    blDone: 'Period completed · next one running since {date}',
+    blNotStarted: 'Contract starts on {date}',
+    blNoStart: 'Enter the contract start (reading date) in the card editor.',
+    blNoStartData: 'No statistics for the start date. Enter the start reading in the card editor.',
+    blApproxHint: 'Start value is the first recorded reading after the start date.',
+    editorContractStart: 'Contract start (reading date)',
+    editorContractStartHint: 'Day of the meter reading at the start of your contract. Each year the card moves on to the next contract year by itself; a period ends on the day before the anniversary, and its end reading is taken automatically.',
+    editorStartReading: 'Start reading (optional)',
+    editorStartReadingHint: 'Only needed if Home Assistant has no statistics for the start date, e.g. the value from your reading slip. Applies to the first contract year only.',
+    editorLiveEntity: 'Real-time meter (optional)',
+    editorLiveEntityHint: 'Used for the current reading when the main meter reports rarely (e.g. a smart meter gateway read twice a day). It must show the same meter reading, e.g. an IR reader on the same meter.',
+    editorShowDoneDays: 'Keep completed period',
+    editorShowDoneDaysHint: 'Days after the contract end during which the card still shows the completed period with its end reading. 0 = switch at once.',
+    unitDays: 'days',
+    editorBlColor: 'Accent color',
+    editorBlColorHint: 'Badges, consumption and progress bar. Default: {color}',
     notConfiguredRatio: 'Also select "{field}" in the card editor to get started.',
     error: 'Error: {msg}',
     unknownError: 'Unknown error',
@@ -383,6 +420,38 @@ const I18N = {
     autoLabel: 'Automatisch',
     loading: 'Lade Daten…',
     notConfigured: 'Wähle im Karten-Editor eine Entity aus, um zu starten.',
+    blStart: 'Beginn',
+    blEnd: 'Ende',
+    blRead: 'abgelesen',
+    blManual: 'manuell',
+    blForecast: 'Prognose',
+    blPending: 'ausstehend',
+    blConsumedSoFar: 'Verbrauch bisher',
+    blConsumed: 'Verbrauch',
+    blProjected: 'Hochrechnung',
+    blRemaining: 'Restlaufzeit',
+    blDays: 'Tage',
+    blPerDay: 'Ø pro Tag',
+    blLength: 'Zeitraum',
+    blProgress: '{pct} % des Vertragsjahres',
+    blPeriod: 'Vertragsjahr {from} – {to}',
+    blCurrent: 'Aktueller Stand {time} · {value}',
+    blDone: 'Zeitraum abgeschlossen · neuer läuft seit {date}',
+    blNotStarted: 'Vertrag beginnt am {date}',
+    blNoStart: 'Trage im Karten-Editor den Vertragsbeginn (Ablesedatum) ein.',
+    blNoStartData: 'Für den Vertragsbeginn gibt es keine Statistik. Trage den Zählerstand Beginn im Karten-Editor ein.',
+    blApproxHint: 'Startwert ist der erste aufgezeichnete Stand nach dem Vertragsbeginn.',
+    editorContractStart: 'Vertragsbeginn (Ablesedatum)',
+    editorContractStartHint: 'Tag der Zählerablesung zum Vertragsbeginn. Die Karte springt jedes Jahr von selbst ins nächste Vertragsjahr; ein Zeitraum endet am Tag vor dem Jahrestag, sein Endstand wird automatisch übernommen.',
+    editorStartReading: 'Zählerstand Beginn (optional)',
+    editorStartReadingHint: 'Nur nötig, wenn Home Assistant für den Vertragsbeginn keine Statistik hat, z. B. der Wert vom Ablesebeleg. Gilt nur für das erste Vertragsjahr.',
+    editorLiveEntity: 'Echtzeitzähler (optional)',
+    editorLiveEntityHint: 'Liefert den aktuellen Stand, wenn der Hauptzähler nur selten neue Werte meldet (z. B. iMSys mit zwei Auslesungen am Tag). Muss denselben Zählerstand zeigen, etwa ein IR-Lesekopf am selben Zähler.',
+    editorShowDoneDays: 'Abgeschlossenen Zeitraum zeigen',
+    editorShowDoneDaysHint: 'Tage nach Vertragsende, in denen die Karte noch den abgeschlossenen Zeitraum mit seinem Endstand zeigt. 0 = sofort umschalten.',
+    unitDays: 'Tage',
+    editorBlColor: 'Akzentfarbe',
+    editorBlColorHint: 'Markierungen, Verbrauch und Fortschrittsbalken. Standard: {color}',
     notConfiguredRatio: 'Wähle im Karten-Editor zusätzlich "{field}" aus, um zu starten.',
     error: 'Fehler: {msg}',
     unknownError: 'Unbekannter Fehler',
@@ -546,6 +615,38 @@ const I18N = {
     autoLabel: 'Automatique',
     loading: 'Chargement des données…',
     notConfigured: 'Sélectionnez une entité dans l\'éditeur de carte pour commencer.',
+    blStart: 'Début',
+    blEnd: 'Fin',
+    blRead: 'relevé',
+    blManual: 'manuel',
+    blForecast: 'prévision',
+    blPending: 'en attente',
+    blConsumedSoFar: 'Consommation à ce jour',
+    blConsumed: 'Consommation',
+    blProjected: 'Projection',
+    blRemaining: 'Reste',
+    blDays: 'jours',
+    blPerDay: 'Ø par jour',
+    blLength: 'Période',
+    blProgress: '{pct} % de l\'année contractuelle',
+    blPeriod: 'Année contractuelle {from} – {to}',
+    blCurrent: 'Index actuel {time} · {value}',
+    blDone: 'Période terminée · la suivante court depuis le {date}',
+    blNotStarted: 'Le contrat commence le {date}',
+    blNoStart: 'Indiquez le début du contrat (date de relevé) dans l\'éditeur de carte.',
+    blNoStartData: 'Aucune statistique pour la date de début. Indiquez l\'index de début dans l\'éditeur de carte.',
+    blApproxHint: 'La valeur de début est le premier index enregistré après la date de début.',
+    editorContractStart: 'Début du contrat (date de relevé)',
+    editorContractStartHint: 'Jour du relevé du compteur au début du contrat. Chaque année, la carte passe seule à l\'année contractuelle suivante ; une période se termine la veille de l\'anniversaire et son index de fin est repris automatiquement.',
+    editorStartReading: 'Index de début (facultatif)',
+    editorStartReadingHint: 'Seulement si Home Assistant n\'a pas de statistiques pour la date de début, par exemple la valeur de votre relevé. Vaut uniquement pour la première année contractuelle.',
+    editorLiveEntity: 'Compteur temps réel (facultatif)',
+    editorLiveEntityHint: 'Fournit l\'index actuel quand le compteur principal transmet rarement (par exemple un compteur communicant relevé deux fois par jour). Il doit afficher le même index, par exemple une tête de lecture IR sur le même compteur.',
+    editorShowDoneDays: 'Garder la période terminée',
+    editorShowDoneDaysHint: 'Jours après la fin du contrat pendant lesquels la carte affiche encore la période terminée avec son index de fin. 0 = basculer aussitôt.',
+    unitDays: 'jours',
+    editorBlColor: 'Couleur d\'accent',
+    editorBlColorHint: 'Pastilles, consommation et barre de progression. Par défaut : {color}',
     notConfiguredRatio: 'Sélectionnez également « {field} » dans l\'éditeur de carte pour commencer.',
     error: 'Erreur : {msg}',
     unknownError: 'Erreur inconnue',
@@ -709,6 +810,38 @@ const I18N = {
     autoLabel: '自動',
     loading: 'データを読み込み中…',
     notConfigured: 'カードエディターでエンティティを選択してください。',
+    blStart: '開始',
+    blEnd: '終了',
+    blRead: '検針済み',
+    blManual: '手入力',
+    blForecast: '予測',
+    blPending: '未確定',
+    blConsumedSoFar: 'これまでの使用量',
+    blConsumed: '使用量',
+    blProjected: '見込み',
+    blRemaining: '残り',
+    blDays: '日',
+    blPerDay: '1日平均',
+    blLength: '期間',
+    blProgress: '契約年の{pct} %',
+    blPeriod: '契約年 {from}～{to}',
+    blCurrent: '現在の指示数 {time}・{value}',
+    blDone: '期間終了・{date}から次の期間',
+    blNotStarted: '契約開始日 {date}',
+    blNoStart: 'カードエディターで契約開始日（検針日）を入力してください。',
+    blNoStartData: '開始日の統計がありません。カードエディターで開始時の指示数を入力してください。',
+    blApproxHint: '開始値は開始日以降に最初に記録された指示数です。',
+    editorContractStart: '契約開始日（検針日）',
+    editorContractStartHint: '契約開始時に検針した日。カードは毎年自動で次の契約年に切り替わります。期間は記念日の前日に終わり、終了時の指示数は自動で取得します。',
+    editorStartReading: '開始時の指示数（任意）',
+    editorStartReadingHint: '開始日の統計が Home Assistant にない場合のみ必要です（検針票の値など）。最初の契約年にだけ適用します。',
+    editorLiveEntity: 'リアルタイム計器（任意）',
+    editorLiveEntityHint: 'メイン計器の更新が少ない場合（1日2回読み出すスマートメーターなど）に現在の指示数として使います。同じ計器の指示数（同じメーターの赤外線読み取りなど）である必要があります。',
+    editorShowDoneDays: '終了した期間を表示',
+    editorShowDoneDaysHint: '契約終了後、終了した期間と終了時の指示数を表示し続ける日数。0 = すぐに切り替え。',
+    unitDays: '日',
+    editorBlColor: 'アクセントカラー',
+    editorBlColorHint: 'ラベル、使用量、進捗バー。既定：{color}',
     notConfiguredRatio: 'カードエディターで「{field}」も選択してください。',
     error: 'エラー：{msg}',
     unknownError: '不明なエラー',
@@ -734,6 +867,7 @@ const PRESET_I18N = {
     overview: { label: 'Electricity Overview', title: 'Electricity Overview' },
     overview_feedin: { label: 'Feed-in Overview', title: 'Feed-in Overview' },
     rooms: { label: 'Room Energy', title: 'Room Energy Consumption' },
+    billing: { label: 'Billing Period', title: 'Billing Period', entityDesc: 'Electricity meter (reading in kWh)' },
   },
   de: {
     autarkie: { label: 'Autarkie', title: 'Autarkie', entityDesc: 'Autarkiegrad-Sensor (%)' },
@@ -750,6 +884,7 @@ const PRESET_I18N = {
     overview: { label: 'Stromübersicht', title: 'Stromübersicht' },
     overview_feedin: { label: 'Einspeiseübersicht', title: 'Einspeiseübersicht' },
     rooms: { label: 'Raum-Energie', title: 'Stromverbrauch Räume' },
+    billing: { label: 'Abrechnungszeitraum', title: 'Abrechnungszeitraum', entityDesc: 'Stromzähler (Zählerstand in kWh)' },
   },
   fr: {
     autarkie: { label: 'Autonomie', title: 'Autonomie', entityDesc: 'Capteur de taux d\'autonomie (%)' },
@@ -766,6 +901,7 @@ const PRESET_I18N = {
     overview: { label: 'Aperçu électricité', title: 'Aperçu électricité' },
     overview_feedin: { label: 'Aperçu injection', title: 'Aperçu injection' },
     rooms: { label: 'Énergie par pièce', title: 'Consommation par pièce' },
+    billing: { label: 'Période de facturation', title: 'Période de facturation', entityDesc: 'Compteur électrique (index en kWh)' },
   },
   ja: {
     autarkie: { label: '自給率', title: '自給率', entityDesc: '自給率センサー（%）' },
@@ -782,6 +918,7 @@ const PRESET_I18N = {
     overview: { label: '電力概要', title: '電力概要' },
     overview_feedin: { label: '売電の概要', title: '売電の概要' },
     rooms: { label: '部屋別エネルギー', title: '部屋別の電力使用量' },
+    billing: { label: '検針期間', title: '検針期間', entityDesc: '電力量計（指示数 kWh）' },
   },
 };
 
@@ -1586,6 +1723,14 @@ const PRESETS = {
     entity: '',
     color: '#10b981',
   },
+  // Kein Balkendiagramm: Zaehlerstand am Ablesedatum des Vertragsbeginns und
+  // am letzten Vertragstag, dazwischen Verbrauch, Hochrechnung und
+  // Restlaufzeit. Eigener Abruf- und Zeichenweg.
+  billing: {
+    mode: 'billing',
+    entity: '',
+    color: '#f97316',
+  },
 };
 
 const CARD_TYPE_KEYS = Object.keys(PRESETS);
@@ -1597,6 +1742,41 @@ const LUT_OV_REFRESH  = 15 * 60 * 1000;
 const LUT_RETRY       = 60 * 1000;
 // Vorjahresbalken der Uebersicht, wie colorPrev der Balkenkarten.
 const LUT_OV_PREV_COLOR = '#888888';
+
+// ── Abrechnungszeitraum ───────────────────────────────────────────────
+// Vertragsbeginn aus der Konfiguration: "2026-03-01" (Editor), "01.03.2026"
+// (von Hand) oder ein Date, zu dem der YAML-Parser des Frontends ein
+// unquotiertes Datum macht. Ergebnis { y, mo (0-11), d } oder null.
+function lutarymParseDate(v) {
+  if (v instanceof Date && !isNaN(v)) return { y: v.getUTCFullYear(), mo: v.getUTCMonth(), d: v.getUTCDate() };
+  if (typeof v !== 'string') return null;
+  const s = v.trim();
+  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);
+  if (m) return lutarymDateOk(+m[1], +m[2] - 1, +m[3]);
+  m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(s);
+  if (m) return lutarymDateOk(+m[3], +m[2] - 1, +m[1]);
+  return null;
+}
+function lutarymDateOk(y, mo, d) {
+  const t = new Date(Date.UTC(y, mo, d));
+  return (t.getUTCFullYear() === y && t.getUTCMonth() === mo && t.getUTCDate() === d) ? { y, mo, d } : null;
+}
+
+// Der Abrechnungszeitraum, der jetzt laeuft: [Beginn, Ende) in Serverzeit,
+// Ende = Jahrestag 00:00, der letzte Vertragstag ist also der Vortag. Vor
+// dem ersten Vertragsbeginn gilt der erste Zeitraum.
+function lutarymBillingPeriod(tz, start, nowMs) {
+  let k = lutarymWall(nowMs, tz).y - start.y;
+  if (k < 0) k = 0;
+  while (k > 0 && lutarymAt(tz, start.y + k, start.mo, start.d) > nowMs) k--;
+  while (lutarymAt(tz, start.y + k + 1, start.mo, start.d) <= nowMs) k++;
+  return { k, s: lutarymAt(tz, start.y + k, start.mo, start.d), e: lutarymAt(tz, start.y + k + 1, start.mo, start.d) };
+}
+
+// Umrechnungsfaktor einer Energieeinheit auf kWh, sonst null.
+function lutarymKwhFactor(unit) {
+  return { Wh: 0.001, kWh: 1, MWh: 1000, GWh: 1e6 }[String(unit || 'kWh').trim()] ?? null;
+}
 
 // ── Main card ───────────────────────────────────────────────────────────
 
@@ -1682,6 +1862,7 @@ class EnergyChartsByLutarym extends HTMLElement {
     if (preset.mode === 'overview') {
       this._isOverview = true;
       this._isRooms = false;
+      this._isBilling = false;
       this._preset = preset;
       const feedin = preset.direction === 'feedin';
       const entity = config.energy_entity || config.entity || '';
@@ -1727,6 +1908,42 @@ class EnergyChartsByLutarym extends HTMLElement {
       return;
     }
     this._isOverview = false;
+
+    // Abrechnungszeitraum: Zaehlerstand Beginn und Ende des Vertragsjahres.
+    if (preset.mode === 'billing') {
+      this._isBilling = true;
+      this._isRooms = false;
+      this._preset = preset;
+      const entity = config.entity || '';
+      const start = lutarymParseDate(config.contract_start);
+      const startKey = start ? `${start.y}-${start.mo + 1}-${start.d}` : '';
+      const manualStart = lutarymNum(config.start_reading);
+      const doneDays = lutarymNum(config.show_done_days);
+      const changed = !this._config
+        || this._config.card_type !== cardType
+        || this._config.entity !== entity
+        || this._config.startKey !== startKey
+        || this._config.manualStart !== manualStart
+        || this._config.doneDays !== (doneDays == null ? 30 : Math.max(0, Math.round(doneDays)));
+      this._config = {
+        card_type: cardType,
+        entity,
+        liveEntity: config.live_entity || '',
+        contractStart: start,
+        startKey,
+        manualStart,
+        doneDays: doneDays == null ? 30 : Math.max(0, Math.round(doneDays)),
+        title: config.title, // Standardtitel erst beim Zeichnen, in der Sprache von HA
+        titleFontSize: lutarymNum(config.title_font_size) || 14,
+        appearance: config.appearance ?? 'auto',
+        color: lutarymSafeColor(config.color, preset.color),
+      };
+      if (changed) { this._billingData = null; this._dataKey = null; this._lastFetch = 0; }
+      if (changed && this._hass && entity && start) this._fetchBilling();
+      this._render();
+      return;
+    }
+    this._isBilling = false;
 
     // Rooms mode: per-room yearly kWh with share of total. Own render/editor.
     if (preset.mode === 'rooms') {
@@ -1897,6 +2114,21 @@ class EnergyChartsByLutarym extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    if (this._isBilling) {
+      const c = this._config || {};
+      if (c.entity && c.contractStart && Date.now() - this._lastFetch > LUT_OV_REFRESH) {
+        this._fetchBilling();
+      } else {
+        // Nur neu zeichnen, wenn sich ein Zaehlerstand bewegt hat. set hass
+        // kommt bei jeder Zustandsaenderung in Home Assistant.
+        const sig = [c.entity, c.liveEntity].map(e => {
+          const st = e && hass?.states?.[e];
+          return st ? `${st.state}|${st.last_changed}` : '';
+        }).join('/');
+        if (sig !== this._billingSig) { this._billingSig = sig; this._render(); }
+      }
+      return;
+    }
     if (this._isOverview) {
       if (this._config?.energy_entity && Date.now() - this._lastFetch > LUT_OV_REFRESH) {
         this._fetchOverview();
@@ -2282,6 +2514,111 @@ class EnergyChartsByLutarym extends HTMLElement {
     } finally {
       if (run === this._ovRun) this._render();
     }
+  }
+
+  // ── Abrechnungszeitraum ──
+  // Zaehlerstand zum Zeitpunkt T aus der Langzeitstatistik. Der Stundeneintrag
+  // VOR T traegt in 'state' den letzten Stand dieser Stunde, also den Stand um
+  // T. Ein iMSys meldet nur zweimal am Tag; dann ist das der Stand der
+  // letzten Auslesung vor T, und genau der gilt bis zur naechsten. Gibt es vor
+  // T nichts (Zaehler erst spaeter aufgezeichnet), nimmt die Karte den ersten
+  // Stand danach und markiert ihn als ungefaehr.
+  async _readingAt(entity, T) {
+    const H = 3600 * 1000;
+    const res = await lutarymCallWS(this._hass, {
+      type:          'recorder/statistics_during_period',
+      start_time:    new Date(T - 72 * H).toISOString(),
+      end_time:      new Date(T + 72 * H).toISOString(),
+      statistic_ids: [entity],
+      period:        'hour',
+      types:         ['state'],
+      units:         { energy: 'kWh' },
+    });
+    let before = null, after = null;
+    for (const r of res?.[entity] ?? []) {
+      const v = Number(r.state);
+      if (r.state == null || !Number.isFinite(v)) continue;
+      const ms = lutarymRowMs(r);
+      if (ms < T) { if (!before || ms > before.ms) before = { ms, v }; }
+      else if (!after || ms < after.ms) after = { ms, v };
+    }
+    if (before) return { v: before.v, approx: false };
+    if (after) return { v: after.v, approx: true };
+    return null;
+  }
+
+  // Welcher Zeitraum wird gezeigt? Der laufende, oder - in den ersten
+  // doneDays Tagen danach - noch der gerade abgeschlossene mit Endstand.
+  _billingWindow() {
+    const c = this._config;
+    const tz = lutarymServerTz(this._hass);
+    const now = Date.now();
+    const p = lutarymBillingPeriod(tz, c.contractStart, now);
+    if (p.k > 0 && c.doneDays > 0 && now < p.s + c.doneDays * 86400000) {
+      const prev = { k: p.k - 1, s: lutarymAt(tz, c.contractStart.y + p.k - 1, c.contractStart.mo, c.contractStart.d), e: p.s };
+      return { ...prev, done: true, nextStart: p.s };
+    }
+    return { ...p, done: now >= p.e, notStarted: now < p.s };
+  }
+
+  async _fetchBilling(force = false) {
+    const c = this._config;
+    if (!this._hass || !c?.entity || !c.contractStart) return;
+    const w = this._billingWindow();
+    const tz = lutarymServerTz(this._hass);
+    const useManual = w.k === 0 && c.manualStart != null;
+    const key = 'bl|' + JSON.stringify([c.entity, c.startKey, useManual ? c.manualStart : null, tz, w.s, w.done]);
+    if (!force) {
+      const hit = lutarymCacheGet(key);
+      if (hit && this._dataKey !== key) {
+        this._billingData = hit.v;
+        this._dataKey = key;
+        this._render();
+      }
+      if (hit && !hit.stale && Date.now() - hit.t < LUT_OV_REFRESH) { this._lastFetch = hit.t; return; }
+    }
+    const run = (this._blRun = (this._blRun || 0) + 1);
+    this._lastFetch = Date.now();
+    try {
+      const [start, end] = await Promise.all([
+        useManual ? { v: c.manualStart, manual: true }
+          : (w.notStarted ? null : this._readingAt(c.entity, w.s)),
+        w.done ? this._readingAt(c.entity, w.e) : null,
+      ]);
+      const data = { s: w.s, e: w.e, start, end };
+      lutarymCacheSet(key, data);
+      if (run !== this._blRun) return;
+      this._billingData = data;
+      this._dataKey = key;
+    } catch (e) {
+      if (run !== this._blRun) return;
+      this._lastFetch = Date.now() - LUT_OV_REFRESH + LUT_RETRY;
+      if (this._dataKey !== key) {
+        this._billingData = { error: t(this._hass, 'ovWsError', { msg: e?.message ?? String(e) }) };
+      }
+    } finally {
+      if (run === this._blRun) this._render();
+    }
+  }
+
+  // Aktueller Zaehlerstand in kWh aus dem Zustand: zuerst der Echtzeitzaehler,
+  // sonst der Hauptzaehler. Ein Wert unter dem Startstand gehoert nicht zu
+  // diesem Zaehler und wird verworfen.
+  _billingCurrent(minValue) {
+    const hass = this._hass;
+    const c = this._config;
+    for (const id of [c.liveEntity, c.entity]) {
+      const st = id && hass?.states?.[id];
+      if (!st) continue;
+      const f = lutarymKwhFactor(st.attributes?.unit_of_measurement);
+      const v = Number(st.state);
+      if (f == null || !Number.isFinite(v)) continue;
+      const kwh = v * f;
+      if (minValue != null && kwh < minValue - 0.001) continue;
+      const ts = Date.parse(st.last_changed || st.last_updated || '');
+      return { v: kwh, at: Number.isFinite(ts) ? ts : null };
+    }
+    return null;
   }
 
   // ── Rooms: Jahres-kWh je Raum und Gesamt ──
@@ -3178,6 +3515,149 @@ class EnergyChartsByLutarym extends HTMLElement {
     this._attachTooltipHandlers();
   }
 
+  _renderBilling() {
+    const hass = this._hass;
+    const cfg  = this._config;
+    const data = this._billingData;
+    const tz   = lutarymServerTz(hass);
+    const lang = lutarymLang(hass);
+    const accent = cfg.color || this._preset?.color || '#f97316';
+    const titleText = lutarymEsc(cfg.title ?? presetInfo(hass, cfg.card_type).title);
+    const NB = ' ';
+    const num = v => lutarymFmt(hass, v, 1, 1);
+    const dateFmt = (ms, opts) => {
+      try { return new Intl.DateTimeFormat(lang, { ...opts, timeZone: tz || undefined }).format(new Date(ms)); }
+      catch (e) { return new Intl.DateTimeFormat(lang, opts).format(new Date(ms)); }
+    };
+    const day = ms => dateFmt(ms, { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const monthYear = ms => { const w = lutarymWall(ms, tz); return lang === 'ja' ? `${w.y}年${w.mo + 1}月` : `${MONTHS_ABBR[lang][w.mo]} ${w.y}`; };
+
+    // Kachelgrund: bei fester Hell-/Dunkel-Einstellung passend dazu, sonst
+    // aus dem Theme.
+    const tileBg = cfg.appearance === 'light' ? 'rgba(0,0,0,.045)'
+      : cfg.appearance === 'dark' ? 'rgba(255,255,255,.05)'
+      : 'var(--secondary-background-color, rgba(128,128,128,.08))';
+    let inner;
+    if (!cfg.entity) {
+      inner = `<div class="bl-msg">${t(hass, 'notConfigured')}</div>`;
+    } else if (!cfg.contractStart) {
+      inner = `<div class="bl-msg">${t(hass, 'blNoStart')}</div>`;
+    } else if (!data) {
+      inner = `<div class="bl-msg">${t(hass, 'ovLoadingData')}</div>`;
+    } else if (data.error) {
+      inner = `<div class="bl-msg">${lutarymEsc(data.error)}</div>`;
+    } else {
+      const w = this._billingWindow();
+      const now = Date.now();
+      const S = data.s, E = data.e;
+      const lastDay = E - 1;                       // letzter Vertragstag
+      const start = data.start;
+      const end = data.end;
+      const done = !!end && now >= E;
+      const cur = this._billingCurrent(start?.v);
+      const span = Math.max(1, E - S);
+      const frac = done ? 1 : Math.min(1, Math.max(0, (now - S) / span));
+      const totalDays = Math.round(span / 86400000);
+      const consumed = start ? (done ? end.v - start.v : (cur ? cur.v - start.v : null)) : null;
+      const projected = (!done && consumed != null && frac >= 0.02) ? consumed / frac : null;
+      const endForecast = projected != null ? start.v + projected : null;
+      const remaining = Math.max(0, Math.ceil((E - Math.max(now, S)) / 86400000));
+      const perDay = (consumed != null && frac > 0) ? consumed / (frac * span / 86400000) : null;
+
+      const badge = (txt, solid) => `<span class="bl-badge${solid ? ' solid' : ''}">${txt}</span>`;
+      const val = (v, approx) => v == null
+        ? `<span class="bl-val dim pend">${t(hass, 'blPending')}</span>`
+        : `<span class="bl-val${approx ? ' dim' : ''}">${approx ? '≈' + NB : ''}${num(v)}</span><span class="bl-unit">kWh</span>`;
+
+      const startBadge = !start ? '' : start.manual ? badge(t(hass, 'blManual'), false)
+        : badge(t(hass, 'blRead'), true);
+      const startTile = `<div class="bl-tile">
+          <div class="bl-th"><span>${t(hass, 'blStart')}</span>${startBadge}</div>
+          <div class="bl-date">${day(S)}</div>
+          <div class="bl-vl"${start?.approx ? ` title="${lutarymEsc(t(hass, 'blApproxHint'))}"` : ''}>${val(start ? start.v : null, start?.approx)}</div>
+        </div>`;
+      const endTile = `<div class="bl-tile${done ? '' : ' open'}">
+          <div class="bl-th"><span>${t(hass, 'blEnd')}</span>${done ? badge(t(hass, 'blRead'), true) : (endForecast != null ? badge(t(hass, 'blForecast'), false) : '')}</div>
+          <div class="bl-date">${day(lastDay)}</div>
+          <div class="bl-vl">${done ? val(end.v, end.approx) : val(endForecast, true)}</div>
+        </div>`;
+
+      const stat = (label, value, unit, cls = '') => `<div class="bl-stat">
+          <div class="bl-sl">${label}</div>
+          <div class="bl-sv ${cls}">${value}${unit && value !== '–' ? `<span class="bl-unit">${unit}</span>` : ''}</div>
+        </div>`;
+      const stats = done
+        ? stat(t(hass, 'blConsumed'), consumed != null ? num(consumed) : '–', 'kWh', 'acc')
+          + stat(t(hass, 'blPerDay'), perDay != null ? num(perDay) : '–', 'kWh')
+          + stat(t(hass, 'blLength'), String(totalDays), t(hass, 'blDays'))
+        : stat(t(hass, 'blConsumedSoFar'), consumed != null ? num(consumed) : '–', 'kWh', 'acc')
+          + stat(t(hass, 'blProjected'), projected != null ? num(projected) : '–', 'kWh')
+          + stat(t(hass, 'blRemaining'), String(remaining), t(hass, 'blDays'));
+
+      const pct = lutarymFmt(hass, frac * 100, 1, 1);
+      const progress = `<div class="bl-prog"><div class="bl-fill" style="width:${(frac * 100).toFixed(2)}%"></div></div>
+        <div class="bl-pl"><span>${monthYear(S)}</span><span>${t(hass, 'blProgress', { pct })}</span><span>${monthYear(lastDay)}</span></div>`;
+
+      let foot = '';
+      if (w.done && w.nextStart) {
+        foot = t(hass, 'blDone', { date: day(w.nextStart) });
+      } else if (w.notStarted) {
+        foot = t(hass, 'blNotStarted', { date: day(S) });
+      } else if (cur) {
+        const time = cur.at ? dateFmt(cur.at, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+        foot = t(hass, 'blCurrent', { time, value: `${num(cur.v)}${NB}kWh` });
+      }
+      const missing = !start && !w.notStarted ? `<div class="bl-note">${t(hass, 'blNoStartData')}</div>` : '';
+
+      inner = `<div class="bl-sub">${t(hass, 'blPeriod', { from: day(S), to: day(lastDay) })}</div>
+        <div class="bl-tiles">${startTile}${endTile}</div>
+        ${missing}
+        <div class="bl-div"></div>
+        <div class="bl-stats">${stats}</div>
+        ${progress}
+        ${foot ? `<div class="bl-foot">${lutarymEsc(foot)}</div>` : ''}`;
+    }
+
+    this.shadowRoot.innerHTML = `
+      <style>
+        /* Hoehe aus dem Inhalt (rows:auto), wie overview und rooms. */
+        :host { display:block; width:100%; box-sizing:border-box; ${this._appearanceCSSVars()} }
+        ha-card { width:100%; box-sizing:border-box; padding:16px 18px; }
+        .bl-title { font-size:${cfg.titleFontSize}px; font-weight:600; letter-spacing:.03em; text-transform:uppercase; color:var(--secondary-text-color); }
+        .bl-sub { font-size:.78rem; color:var(--secondary-text-color); margin:3px 0 14px; }
+        .bl-msg { font-size:.9rem; color:var(--secondary-text-color); padding:14px 0 4px; }
+        .bl-tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:10px; }
+        .bl-tile { border-radius:10px; padding:11px 12px; display:flex; flex-direction:column; gap:4px; min-width:0;
+                   background:${tileBg}; border:1px solid transparent; }
+        .bl-tile.open { background:transparent; border:1px dashed var(--divider-color, rgba(128,128,128,.4)); }
+        .bl-th { display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:.75rem; color:var(--secondary-text-color); }
+        .bl-badge { font-size:.66rem; line-height:1; padding:3px 6px; border-radius:4px; border:1px solid var(--divider-color, rgba(128,128,128,.4)); color:var(--secondary-text-color); white-space:nowrap; }
+        .bl-badge.solid { background:${accent}; border-color:${accent}; color:#fff; font-weight:500; }
+        .bl-date { font-size:.8rem; color:var(--primary-text-color); opacity:.85; }
+        .bl-vl { display:flex; align-items:baseline; gap:4px; min-width:0; }
+        .bl-val { font-size:1.45rem; font-weight:600; line-height:1.1; color:var(--primary-text-color); font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .bl-val.dim { color:var(--secondary-text-color); }
+        .bl-val.pend { font-size:1.1rem; font-weight:500; }
+        .bl-unit { font-size:.75rem; font-weight:400; color:var(--secondary-text-color); margin-left:4px; }
+        .bl-div { height:1px; background:var(--divider-color, rgba(128,128,128,.2)); margin:14px 0; }
+        .bl-stats { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
+        .bl-stat { min-width:0; }
+        .bl-sl { font-size:.72rem; color:var(--secondary-text-color); line-height:1.25; }
+        .bl-sv { font-size:1.05rem; font-weight:600; margin-top:3px; color:var(--primary-text-color); font-variant-numeric:tabular-nums; white-space:nowrap; }
+        .bl-sv.acc { color:${accent}; }
+        .bl-prog { height:8px; border-radius:4px; background:var(--divider-color, rgba(128,128,128,.2)); overflow:hidden; margin-top:14px; }
+        .bl-fill { height:100%; border-radius:4px; background:${accent}; transition:width .4s ease; }
+        .bl-pl { display:flex; justify-content:space-between; gap:8px; font-size:.7rem; color:var(--secondary-text-color); margin-top:6px; }
+        .bl-pl span:nth-child(2) { text-align:center; }
+        .bl-foot { font-size:.72rem; color:var(--secondary-text-color); margin-top:12px; }
+        .bl-note { font-size:.75rem; color:var(--secondary-text-color); font-style:italic; margin-top:8px; }
+      </style>
+      <ha-card>
+        <div class="bl-title">${titleText}</div>
+        ${inner}
+      </ha-card>`;
+  }
+
   _renderRooms() {
     this._roomsLastRender = Date.now();
     const hass = this._hass;
@@ -3895,6 +4375,7 @@ class EnergyChartsByLutarym extends HTMLElement {
     if (!this._config) return;
     if (this._isOverview) return this._renderOverview();
     if (this._isRooms) return this._renderRooms();
+    if (this._isBilling) return this._renderBilling();
     const hass = this._hass;
 
     // Laufender Monat in Serverzeit, wie die Monatseintraege von HA
@@ -4057,6 +4538,11 @@ class EnergyChartsByLutarym extends HTMLElement {
            + (hasPay ? 29 + 26 + since + 44 : 0)
            + 29 + 44 + note;
     }
+    if (this._isBilling) {
+      const cfg = this._config || {};
+      // Titel, Zeitraum, Kacheln, Trenner, Kennzahlen, Fortschritt, Fusszeile
+      return 32 + (cfg.titleFontSize || 14) * 1.3 + 32 + 86 + 29 + 40 + 36 + 26;
+    }
     if (this._isRooms) {
       const cfg = this._config || {};
       const n = this._roomsData?.rooms?.length ?? this._effectiveRooms().length;
@@ -4091,7 +4577,7 @@ class EnergyChartsByLutarym extends HTMLElement {
   // tatsaechlich gerenderte Hoehe selbst. Das Balkendiagramm dagegen
   // fuellt die vorgegebene Hoehe aus und bekommt weiter eine Zahl.
   getGridOptions() {
-    if (this._isOverview || this._isRooms) {
+    if (this._isOverview || this._isRooms || this._isBilling) {
       return { columns: 12, rows: 'auto', min_rows: 3 };
     }
     const rows = Math.max(3, Math.ceil(this._estimatedPixelHeight() / 56));
@@ -4102,7 +4588,7 @@ class EnergyChartsByLutarym extends HTMLElement {
   // eigene Schluesselnamen, ein Durchreichen von getGridOptions wuerde
   // dort nicht erkannt.
   getLayoutOptions() {
-    if (this._isOverview || this._isRooms) {
+    if (this._isOverview || this._isRooms || this._isBilling) {
       return { grid_columns: 12, grid_rows: 'auto', grid_min_rows: 3 };
     }
     const rows = Math.max(3, Math.ceil(this._estimatedPixelHeight() / 56));
@@ -4210,6 +4696,10 @@ class EnergyChartsByLutarymEditor extends HTMLElement {
     delete preserved.previous_base_fee_monthly;
     delete preserved.monthly_payment;
     delete preserved.billing_start_month;
+    delete preserved.contract_start;
+    delete preserved.start_reading;
+    delete preserved.live_entity;
+    delete preserved.show_done_days;
     preserved.card_type = value;
 
     this._config = preserved;
@@ -4838,6 +5328,51 @@ class EnergyChartsByLutarymEditor extends HTMLElement {
       return;
     }
 
+    if (preset.mode === 'billing') {
+      form.appendChild(this._row(
+        info.entityDesc, t(hass, 'editorEntityRequiredHint'), { entity: {} },
+        'entity', this._config.entity,
+      ));
+      // Ein Date aus dem YAML zeigt der Datumswaehler sonst nicht an.
+      const cs = lutarymParseDate(this._config.contract_start);
+      const csVal = cs ? `${cs.y}-${String(cs.mo + 1).padStart(2, '0')}-${String(cs.d).padStart(2, '0')}` : '';
+      form.appendChild(this._row(
+        t(hass, 'editorContractStart'), t(hass, 'editorContractStartHint'), { date: {} },
+        'contract_start', csVal,
+      ));
+      form.appendChild(this._numberRow(
+        t(hass, 'editorStartReading'), t(hass, 'editorStartReadingHint'),
+        'start_reading', this._config.start_reading, 0, null, false, t(hass, 'autoLabel'), 0.1, 'kWh',
+      ));
+      form.appendChild(this._row(
+        t(hass, 'editorLiveEntity'), t(hass, 'editorLiveEntityHint'), { entity: {} },
+        'live_entity', this._config.live_entity,
+      ));
+      form.appendChild(this._numberRow(
+        t(hass, 'editorShowDoneDays'), t(hass, 'editorShowDoneDaysHint'),
+        'show_done_days', this._config.show_done_days, 0, 365, false, '30', 1, t(hass, 'unitDays'),
+      ));
+      form.appendChild(this._row(
+        t(hass, 'editorTitle'), t(hass, 'editorTitleHint', { title: info.title }),
+        { text: {} }, 'title', this._config.title,
+      ));
+      form.appendChild(this._colorRow(
+        t(hass, 'editorBlColor'),
+        t(hass, 'editorBlColorHint', { color: preset.color }),
+        'color', this._config.color ?? preset.color, this._config.color != null,
+      ));
+      form.appendChild(this._row(
+        t(hass, 'editorAppearance'), t(hass, 'editorAppearanceHint'),
+        { select: { mode: 'dropdown', options: [
+          { value: 'auto',  label: t(hass, 'appearanceAuto') },
+          { value: 'light', label: t(hass, 'appearanceLight') },
+          { value: 'dark',  label: t(hass, 'appearanceDark') },
+        ] } },
+        'appearance', this._config.appearance || 'auto',
+      ));
+      return;
+    }
+
     // COP: Quelle waehlen. Bei der COP-Entitaet ist der Stromzaehler nur
     // noch optional (zur Gewichtung), die Waermemenge entfaellt.
     const isCop = preset.ratioMode === 'quotient_monthly';
@@ -5097,7 +5632,7 @@ if (!window.customCards.some(c => c && c.type === 'energy-charts-by-lutarym')) w
   type: 'energy-charts-by-lutarym',
   name: 'Energy-Charts-by-Lutarym',
   description:
-    'Monthly energy charts and overviews: self-sufficiency, consumption, PV, feed-in, wallbox, heat pump COP, battery, cost and feed-in overview, per-room energy.',
+    'Monthly energy charts and overviews: self-sufficiency, consumption, PV, feed-in, wallbox, heat pump COP, battery, cost and feed-in overview, per-room energy, billing period meter readings.',
   preview: true,
   documentationURL: 'https://github.com/Lutarym/Energy-Charts-by-Lutarym',
 });

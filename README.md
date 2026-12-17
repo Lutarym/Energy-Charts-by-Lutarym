@@ -2,20 +2,21 @@
 
 **English** · [Deutsch](README.de.md) · [Français](README.fr.md) · [日本語](README.ja.md)
 
-Version 2.7.1 · [Changelog](CHANGELOG.md)
+Version 2.8.0 · [Changelog](CHANGELOG.md)
 
 Lovelace Custom Card for Home Assistant. A single card whose behaviour is
 chosen via `card_type` in a visual configuration form. Most types draw
 monthly bar charts (current year vs. up to 3 previous years); a few draw a
 computed ratio (efficiency, self-consumption, COP), and three render a
 summary of figures instead (electricity overview and feed-in overview, each
-with monthly bars against the previous year, and per-room energy). The card and its editor speak four languages, English, German,
+with monthly bars against the previous year, and per-room energy); the
+billing period card shows the meter reading at contract start and end. The card and its editor speak four languages, English, German,
 French and Japanese, following `hass.language` automatically; any other
 language setting falls back to English.
 
 ## Card types
 
-There are 14 `card_type` presets. Each screenshot below shows the preset
+There are 15 `card_type` presets. Each screenshot below shows the preset
 with its default styling; every colour, title and entity can be overridden
 in the editor.
 
@@ -342,6 +343,48 @@ pv_entity: sensor.pv_ertrag
 feedin_entity: sensor.pv_feedin
 ```
 
+### billing: Billing Period
+
+![Billing Period](Image/Abrechnungszeitraum.png)
+
+No bar chart. Shows the meter reading on the reading date at the start of
+your contract and, once the contract year is over, the reading on its last
+day, so start and end reading appear without any manual work. In between
+the card shows the consumption so far, a projection for the whole contract
+year, the remaining days and a progress bar; the end tile shows the
+projected end reading (marked "forecast") until the real one is known.
+
+- `entity`: the electricity meter, a cumulative kWh meter with long-term
+  statistics (for example the grid import meter, OBIS 1.8.0). **Required.**
+- `contract_start`: reading date at the start of the contract,
+  `2026-03-01` (also `01.03.2026`). **Required.** The period runs to the
+  day before the anniversary (here 28.02.2027). Afterwards the card moves on
+  to the next contract year by itself, so nothing needs to change each year.
+- `start_reading`: optional start reading in kWh, for example from the
+  reading slip. Only needed if Home Assistant has no statistics for the start
+  date; applies to the first contract year only.
+- `live_entity`: optional real-time meter for the current reading. Useful
+  when the main meter reports rarely, for example a smart meter gateway read
+  twice a day. It must show the same meter reading (for example an IR reader
+  on the same meter); a value below the start reading is ignored.
+- `show_done_days`: days after the contract end during which the card
+  still shows the completed period with its end reading (default `30`,
+  `0` = switch at once).
+
+Start and end come from the hourly long-term statistics: the reading at
+00:00 of the start date and at 00:00 of the anniversary, which is the last
+recorded value before midnight. With a meter that is read only twice a day,
+that is the last readout of the previous day, the value that stays valid
+until the next readout.
+
+```yaml
+type: custom:energy-charts-by-lutarym
+card_type: billing
+entity: sensor.grid_import_total
+live_entity: sensor.grid_meter_realtime
+contract_start: 2026-03-01
+```
+
 ## Installation via HACS
 
 1. HACS → **⋮** → Custom repositories
@@ -372,7 +415,7 @@ browser. Numbers follow the number format in your Home Assistant profile.
 
 ```yaml
 type: custom:energy-charts-by-lutarym
-card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | overview | overview_feedin | rooms
+card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | overview | overview_feedin | rooms | billing
 years_back: 2             # optional: 0 | 1 | 2 | 3 additional previous years (default: 1); bar presets only
 show_values: true         # optional: the number above each bar (not the axis scale), default: true; bar presets
 show_legend: false        # optional: small year swatches inside the chart, default: false
@@ -471,6 +514,7 @@ ticks on the pv preset show their own value too).
 | overview | *(none)* | Electricity Overview | `#0ea5e9` | `energy_entity`, `price_per_kwh` |
 | overview_feedin | *(none)* | Feed-in Overview | `#ec4899` | `energy_entity`, `price_per_kwh` |
 | rooms | *(none)* | Room Energy Consumption | `#10b981` | `rooms` list |
+| billing | *(none)* | Billing Period | `#f97316` | `contract_start` |
 
 The default entities are placeholders; enter your actual entity ID in the
 editor. Presets marked *(none)* have no default at all and show a short

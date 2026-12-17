@@ -2,7 +2,7 @@
 
 [English](README.md) · **Deutsch** · [Français](README.fr.md) · [日本語](README.ja.md)
 
-Version 2.7.1 · [Changelog](CHANGELOG.md)
+Version 2.8.0 · [Changelog](CHANGELOG.md)
 
 Lovelace Custom Card für Home Assistant. Eine einzige Karte, deren Verhalten
 über `card_type` in einem grafischen Konfigurationsformular gewählt wird. Die
@@ -10,14 +10,15 @@ meisten Typen zeichnen monatliche Balkendiagramme (aktuelles Jahr gegen bis zu
 3 Vorjahre), einige zeigen ein berechnetes Verhältnis (Effizienz,
 Eigenverbrauch, COP), und drei stellen stattdessen eine Übersicht in Zahlen
 dar (Stromübersicht und Einspeiseübersicht, beide mit Monatsbalken gegen das
-Vorjahr, sowie Raum-Energie). Karte und Editor sprechen
+Vorjahr, sowie Raum-Energie); die Karte Abrechnungszeitraum zeigt den
+Zählerstand zu Vertragsbeginn und -ende. Karte und Editor sprechen
 vier Sprachen: Englisch, Deutsch, Französisch und Japanisch. Sie folgen
 automatisch `hass.language`, jede andere Spracheinstellung fällt auf Englisch
 zurück.
 
 ## Kartentypen
 
-Es gibt 14 `card_type`-Vorlagen. Jeder Screenshot unten zeigt die Vorlage in
+Es gibt 15 `card_type`-Vorlagen. Jeder Screenshot unten zeigt die Vorlage in
 ihrer Standardgestaltung; Farbe, Titel und Entity lassen sich im Editor
 überschreiben.
 
@@ -355,6 +356,49 @@ pv_entity: sensor.pv_ertrag
 feedin_entity: sensor.pv_feedin
 ```
 
+### billing: Abrechnungszeitraum
+
+![Abrechnungszeitraum](Image/Abrechnungszeitraum.png)
+
+Kein Balkendiagramm. Zeigt den Zählerstand am Ablesedatum des
+Vertragsbeginns und, sobald das Vertragsjahr vorbei ist, den Stand am
+letzten Vertragstag. Anfangs- und Endstand erscheinen so ohne Handarbeit.
+Dazwischen zeigt die Karte den Verbrauch bisher, eine Hochrechnung aufs
+ganze Vertragsjahr, die Restlaufzeit und einen Fortschrittsbalken; die
+Ende-Kachel zeigt bis zum echten Endstand den hochgerechneten (Markierung
+„Prognose“).
+
+- `entity`: der Stromzähler, ein fortlaufender kWh-Zähler mit
+  Langzeitstatistik (z. B. Netzbezug, OBIS 1.8.0). **Pflicht.**
+- `contract_start`: Ablesedatum zum Vertragsbeginn, `2026-03-01` (auch
+  `01.03.2026`). **Pflicht.** Der Zeitraum läuft bis zum Tag vor dem Jahrestag
+  (hier 28.02.2027). Danach springt die Karte von selbst ins nächste
+  Vertragsjahr, jedes Jahr ohne Änderung.
+- `start_reading`: optionaler Zählerstand Beginn in kWh, etwa vom
+  Ablesebeleg. Nur nötig, wenn Home Assistant für den Vertragsbeginn keine
+  Statistik hat; gilt nur für das erste Vertragsjahr.
+- `live_entity`: optionaler Echtzeitzähler für den aktuellen Stand. Sinnvoll,
+  wenn der Hauptzähler nur selten meldet, etwa ein iMSys mit zwei Auslesungen
+  am Tag. Er muss denselben Zählerstand zeigen (z. B. ein IR-Lesekopf am
+  selben Zähler); ein Wert unter dem Startstand wird ignoriert.
+- `show_done_days`: Tage nach Vertragsende, in denen die Karte noch den
+  abgeschlossenen Zeitraum mit seinem Endstand zeigt (Standard `30`, `0` =
+  sofort umschalten).
+
+Beginn und Ende kommen aus der stündlichen Langzeitstatistik: der Stand um
+00:00 Uhr des Ablesedatums und um 00:00 Uhr des Jahrestags, also der letzte
+aufgezeichnete Wert vor Mitternacht. Bei einem Zähler, der nur zweimal am Tag
+ausgelesen wird, ist das die letzte Auslesung des Vortags, der Wert, der bis
+zur nächsten Auslesung gilt.
+
+```yaml
+type: custom:energy-charts-by-lutarym
+card_type: billing
+entity: sensor.netzbezug_zaehlerstand
+live_entity: sensor.stromzaehler_echtzeit
+contract_start: 2026-03-01
+```
+
 ## Installation über HACS
 
 1. HACS → **⋮** → Benutzerdefinierte Repositories
@@ -386,7 +430,7 @@ deinem Home-Assistant-Profil.
 
 ```yaml
 type: custom:energy-charts-by-lutarym
-card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | overview | overview_feedin | rooms
+card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | overview | overview_feedin | rooms | billing
 years_back: 2             # optional: 0 | 1 | 2 | 3 zusätzliche Vorjahre (Standard: 1); nur Balken-Vorlagen
 show_values: true         # optional: Zahl über jedem Balken (nicht die Achsenskala), Standard: true; Balken-Vorlagen
 show_legend: false        # optional: kleine Jahres-Marker im Diagramm, Standard: false
@@ -485,6 +529,7 @@ die Spitzenleistungs-Striche der pv-Vorlage zeigen ebenfalls ihren Wert).
 | overview | *(keine)* | Stromübersicht | `#0ea5e9` | `energy_entity`, `price_per_kwh` |
 | overview_feedin | *(keine)* | Einspeiseübersicht | `#ec4899` | `energy_entity`, `price_per_kwh` |
 | rooms | *(keine)* | Stromverbrauch Räume | `#10b981` | Liste `rooms` |
+| billing | *(keine)* | Abrechnungszeitraum | `#f97316` | `contract_start` |
 
 Die Standard-Entities sind Platzhalter; trage im Editor deine tatsächliche
 Entity-ID ein. Vorlagen mit *(keine)* haben überhaupt keinen Standard und

@@ -2,18 +2,18 @@
 
 [English](README.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · **日本語**
 
-バージョン 2.7.1 · [変更履歴](CHANGELOG.md)
+バージョン 2.8.0 · [変更履歴](CHANGELOG.md)
 
 Home Assistant 用の Lovelace カスタムカードです。1枚のカードの動作を、視覚的な
 設定フォームの `card_type` で選びます。ほとんどの種類は月ごとの棒グラフを描き
 （本年と最大3年前まで）、いくつかは計算した比率を示し（効率、自家消費率、COP）、
-3種類は数値の概要を表示します（電力概要と売電の概要は前年と並べた月ごとの棒付き、そして部屋別エネルギー）。
+3種類は数値の概要を表示します（電力概要と売電の概要は前年と並べた月ごとの棒付き、そして部屋別エネルギー）。検針期間カードは契約開始時と終了時の指示数を表示します。
 カードとエディターは英語・ドイツ語・フランス語・日本語の4言語に対応し、
 `hass.language` に自動で従います。それ以外の言語設定では英語になります。
 
 ## カードの種類
 
-`card_type` には14種類のプリセットがあります。以下のスクリーンショットは既定の
+`card_type` には15種類のプリセットがあります。以下のスクリーンショットは既定の
 配色によるものです。色・タイトル・エンティティはエディターで変更できます。
 
 ### autarkie：自給率
@@ -314,6 +314,39 @@ pv_entity: sensor.pv_ertrag
 feedin_entity: sensor.pv_feedin
 ```
 
+### billing：検針期間
+
+![検針期間](Image/Abrechnungszeitraum.png)
+
+棒グラフではありません。契約開始の検針日の指示数と、契約年が終わったらその最終日の
+指示数を表示するので、開始と終了の指示数を手入力する必要はありません。その間は、
+これまでの使用量、契約年全体の見込み、残り日数、進捗バーを表示し、終了のタイルには
+実際の値が分かるまで見込みの指示数（「予測」の表示付き）を示します。
+
+- `entity`：電力量計。長期統計のある累積 kWh 計器（買電量 OBIS 1.8.0 など）。**必須。**
+- `contract_start`：契約開始時の検針日。`2026-03-01`（`01.03.2026` も可）。**必須。**
+  期間は記念日の前日（この例では 2027-02-28）までです。その後は自動で次の契約年に
+  切り替わるため、毎年の変更は不要です。
+- `start_reading`：開始時の指示数（kWh、任意）。検針票の値などです。開始日の統計が
+  Home Assistant にない場合のみ必要で、最初の契約年にだけ適用します。
+- `live_entity`：現在の指示数に使うリアルタイム計器（任意）。1日2回しか読み出さない
+  スマートメーターなど、メイン計器の更新が少ない場合に便利です。同じ計器の指示数
+  （同じメーターの赤外線読み取りなど）である必要があり、開始値より小さい値は無視します。
+- `show_done_days`：契約終了後、終了した期間と終了時の指示数を表示し続ける日数
+  （既定 `30`、`0` = すぐに切り替え）。
+
+開始と終了は1時間ごとの長期統計から取得します。開始日の 0:00 と記念日の 0:00 の
+指示数、つまり深夜0時より前に最後に記録された値です。1日2回しか読み出さない計器では、
+前日の最後の読み出しの値で、次の読み出しまで有効な値です。
+
+```yaml
+type: custom:energy-charts-by-lutarym
+card_type: billing
+entity: sensor.grid_import_total
+live_entity: sensor.grid_meter_realtime
+contract_start: 2026-03-01
+```
+
 ## HACS からのインストール
 
 1. HACS →**⋮**→ カスタムリポジトリ
@@ -344,7 +377,7 @@ Home Assistant のプロフィールの数値形式に従います。
 
 ```yaml
 type: custom:energy-charts-by-lutarym
-card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | overview | overview_feedin | rooms
+card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | overview | overview_feedin | rooms | billing
 years_back: 2             # 任意：0 | 1 | 2 | 3 追加で表示する過去の年数（既定：1）。棒グラフのプリセットのみ
 show_values: true         # 任意：各バーの上の数値（軸の目盛りではありません）、既定：true。棒グラフのプリセット
 show_legend: false        # 任意：グラフ内の小さな年マーカー、既定：false
@@ -443,6 +476,7 @@ label_font_size: 10       # 任意、既定：自動
 | overview | *(なし)* | 電力概要 | `#0ea5e9` | `energy_entity`、`price_per_kwh` |
 | overview_feedin | *(なし)* | 売電の概要 | `#ec4899` | `energy_entity`、`price_per_kwh` |
 | rooms | *(なし)* | 部屋別の電力使用量 | `#10b981` | `rooms` のリスト |
+| billing | *(なし)* | 検針期間 | `#f97316` | `contract_start` |
 
 既定のエンティティは例示です。エディターでご自身のエンティティIDを入力して
 ください。*(なし)* のプリセットには既定値がまったくないため、設定されるまで
