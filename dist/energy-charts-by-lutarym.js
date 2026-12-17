@@ -62,7 +62,7 @@
  * plus optional overrides can be chosen conveniently in the visual editor.
  */
 
-const CARD_VERSION = "2.14.1";
+const CARD_VERSION = "2.14.2";
 
 // ── Simple i18n helper (falls back to English) ─────────────────────────
 
@@ -3408,42 +3408,11 @@ class EnergyChartsByLutarym extends HTMLElement {
       return allVals.length ? Math.max(...allVals) : 0;
     };
     const TICKS_TARGET = px < 280 ? 3 : 4;
-    let maxVal, yStep, tickCount = null;
-    if (this._config.yMax != null && this._config.yMax > 0) {
-      maxVal = this._config.yMax;
-      yStep = maxVal / (TICKS_TARGET + 1);
-    } else if (this._preset.fixedMax != null && !explicitHeadroom) {
-      maxVal = this._preset.fixedMax;
-      yStep = lutarymNiceStep(maxVal / 5);
-    } else {
-      // Seit 2.14.1: 3 bis 5 Teilstriche (schmal 3 bis 4) durchprobieren
-      // und die engste Achse nehmen. Mit nur 4 festen Teilstrichen gab es
-      // bei 230 kWh eine Achse bis 300 und bei 1.050 kWh bis 1.500; jetzt
-      // werden es 250 und 1.250. Gleich enge Varianten: moeglichst 4 Striche.
-      const target = peakOf() * headroomFactor || 1;
-      const counts = px < 280 ? [3, 4] : [3, 4, 5];
-      let best = null;
-      for (const n of counts) {
-        const st = lutarymNiceStep(target / n);
-        const top = Math.ceil(target / st - 1e-9) * st;
-        const k = Math.round(top / st);
-        if (!best || top < best.top - 1e-9
-            || (Math.abs(top - best.top) < 1e-9 && Math.abs(k - 4) < Math.abs(best.k - 4))) {
-          best = { top, st, k };
-        }
-      }
-      maxVal = best.top; yStep = best.st; tickCount = best.k;
-    }
-    const TICKS = tickCount ?? Math.max(1, Math.round(maxVal / yStep));
-    // Nachkommastellen der Achsenbeschriftung aus der Schrittweite, damit
-    // 0,25er-Schritte nicht als "0,3" erscheinen.
-    let tickDec = 0;
-    while (tickDec < 3 && Math.abs(yStep * 10 ** tickDec - Math.round(yStep * 10 ** tickDec)) > 1e-6) tickDec++;
 
-    // Right-axis scale. For kWp/peak-power it's 0-based (covers the static
-    // kWp line and the measured monthly peaks, so a peak that slightly
-    // exceeds the nameplate capacity still fits). For outdoor temperature it
-    // needs a real min too, since winter months regularly go negative.
+    // Daten der rechten Achse vorab, damit die Zahl der Teilstriche fuer
+    // beide Achsen gemeinsam gewaehlt werden kann. kWp/Spitzenleistung/km
+    // sind 0-basiert (die kWp-Linie und gemessene Monatsspitzen passen
+    // hinein), die Aussentemperatur braucht ein echtes Minimum.
     // Monthly {mean,min,max} regardless of how the data was fetched — if
     // temp_mode is 'daily' but we're rendering a degraded monthly view,
     // derive it from the daily array instead of a second network request.
@@ -3453,8 +3422,7 @@ class EnergyChartsByLutarym extends HTMLElement {
       }
       return this._temperatureMonthly[yearIdx] || [];
     };
-
-    let rightMin = 0, rightMax = null;
+    let rData = null;
     if (hasTemperature) {
       let tVals;
       if (tempMode === 'daily') {
@@ -3463,16 +3431,7 @@ class EnergyChartsByLutarym extends HTMLElement {
         const monthly = monthlyTempFor(lastIndex);
         tVals = monthly.flatMap(m => m ? [m.mean, m.min, m.max] : []).filter(v => v != null);
       }
-      const lo = tVals.length ? Math.min(...tVals) : -10;
-      const hi = tVals.length ? Math.max(...tVals) : 20;
-      // Gleich viele Teilstriche wie links, mit runden Schritten.
-      let st = lutarymNiceStep((hi - lo) / TICKS || 1);
-      for (let k = 0; k < 6; k++) {
-        rightMin = Math.floor(lo / st) * st;
-        rightMax = rightMin + st * TICKS;
-        if (rightMax >= hi) break;
-        st = lutarymNiceStep(st * 1.01);
-      }
+      rData = { lo: tVals.length ? Math.min(...tVals) : -10, hi: tVals.length ? Math.max(...tVals) : 20 };
     } else if (showRightAxis) {
       const peakVals = hasPeakPower
         ? (this._peakPowerData || []).flat().filter(v => v != null && v >= 0)
@@ -3481,8 +3440,69 @@ class EnergyChartsByLutarym extends HTMLElement {
         ? (this._distanceData || []).flat().filter(v => v != null && v >= 0)
         : [];
       const candidates = kwp != null ? [...peakVals, kwp] : [...peakVals, ...distanceVals];
-      const top = (candidates.length ? Math.max(...candidates) : (kwp || 1)) * 1.03;
-      rightMax = lutarymNiceStep(top / TICKS) * TICKS;
+      rData = { lo: 0, hi: (candidates.length ? Math.max(...candidates) : (kwp || 1)) * 1.03, zero: true };
+    }
+    // Rechte Achse fuer n Teilstriche: kleinster runder Schritt, mit dem
+    // lo..hi hineinpasst. fill = genutzter Anteil der Achse.
+    const rightFor = n => {
+      if (!rData) return null;
+      const { lo, hi } = rData;
+      let st = lutarymNiceStep((hi - lo) / n || 1);
+      for (let k = 0; k < 8; k++) {
+        const min = rData.zero ? 0 : Math.floor(lo / st + 1e-9) * st;
+        const max = min + st * n;
+        if (max >= hi - 1e-9) return { min, max, fill: (hi - lo) / (max - min) };
+        st = lutarymNiceStep(st * 1.01);
+      }
+      return null;
+    };
+
+    let maxVal, yStep, tickCount = null, rightPick = null;
+    if (this._config.yMax != null && this._config.yMax > 0) {
+      maxVal = this._config.yMax;
+      yStep = maxVal / (TICKS_TARGET + 1);
+    } else if (this._preset.fixedMax != null && !explicitHeadroom) {
+      maxVal = this._preset.fixedMax;
+      yStep = lutarymNiceStep(maxVal / 5);
+    } else {
+      // Seit 2.14.1/2.14.2: 3 bis 6 Teilstriche (schmal 3 bis 4)
+      // durchprobieren und die Variante nehmen, bei der die schlechter
+      // genutzte Achse am besten gefuellt ist. Beide Achsen teilen sich die
+      // Gitterlinien. Vorher war die Zahl links fest, und die Temperatur
+      // der Waermepumpe sprang auf −20 … 80 °C. Gleich gute Varianten:
+      // moeglichst nahe an 4 Strichen.
+      const peak = peakOf();
+      const target = peak * headroomFactor || 1;
+      const counts = px < 280 ? [3, 4] : [3, 4, 5, 6];
+      let best = null;
+      for (const n of counts) {
+        // Genau n Teilstriche: so passen beide Achsen auf dieselben Linien.
+        const st = lutarymNiceStep(target / n);
+        const top = st * n;
+        const k = n;
+        const r = rData ? rightFor(k) : null;
+        if (rData && !r) continue;
+        // Die linke Achse traegt die Hauptdaten; rechts reichen 85 %
+        // Fuellung, sonst rueckt z. B. die kWp-Linie an den oberen Rand.
+        const score = Math.min((peak || target) / top, r ? Math.min(1, r.fill / 0.85) : 1);
+        if (!best || score > best.score + 1e-6
+            || (Math.abs(score - best.score) <= 1e-6 && Math.abs(k - 4) < Math.abs(best.k - 4))) {
+          best = { top, st, k, r, score };
+        }
+      }
+      maxVal = best.top; yStep = best.st; tickCount = best.k; rightPick = best.r;
+    }
+    const TICKS = tickCount ?? Math.max(1, Math.round(maxVal / yStep));
+    // Nachkommastellen der Achsenbeschriftung aus der Schrittweite, damit
+    // 0,25er-Schritte nicht als "0,3" erscheinen.
+    let tickDec = 0;
+    while (tickDec < 3 && Math.abs(yStep * 10 ** tickDec - Math.round(yStep * 10 ** tickDec)) > 1e-6) tickDec++;
+
+    let rightMin = 0, rightMax = null;
+    if (rData) {
+      const r = rightPick || rightFor(TICKS);
+      if (r) { rightMin = r.min; rightMax = r.max; }
+      else { rightMin = rData.zero ? 0 : Math.floor(rData.lo); rightMax = Math.ceil(rData.hi); }
     }
     // Maps a right-axis value (kW/kWp, km, or °C) to its y coordinate.
     const yForRight = v => pad.top + plotH - ((v - rightMin) / (rightMax - rightMin)) * plotH;
