@@ -2,7 +2,7 @@
 
 [English](README.md) · [Deutsch](README.de.md) · **Français** · [日本語](README.ja.md)
 
-Version 2.8.0 · [Changelog](CHANGELOG.md)
+Version 2.9.0 · [Changelog](CHANGELOG.md)
 
 Carte Lovelace personnalisée pour Home Assistant. Une seule carte dont le
 comportement se choisit avec `card_type` dans un formulaire de configuration
@@ -383,8 +383,8 @@ feedin_entity: sensor.pv_feedin
 Pas de graphique en barres. Affiche l'index du compteur à la date de relevé
 du début de contrat et, une fois l'année contractuelle écoulée, l'index du
 dernier jour ; les index de début et de fin apparaissent ainsi sans saisie.
-Entre les deux, la carte affiche la consommation à ce jour, une projection
-sur toute l'année contractuelle, les jours restants et une barre de
+Entre les deux, la carte affiche la consommation à ce jour, le coût prévu de
+l'année contractuelle (si un prix est indiqué), les jours restants et une barre de
 progression ; la tuile de fin montre l'index projeté (marqué « prévision »)
 jusqu'à ce que le vrai soit connu.
 
@@ -403,6 +403,14 @@ jusqu'à ce que le vrai soit connu.
   communicant relevé deux fois par jour. Il doit afficher le même index (par
   exemple une tête de lecture IR sur le même compteur) ; une valeur inférieure
   à l'index de début est ignorée.
+- `price_ct_per_kwh` : prix de l'énergie facultatif, en centimes par kWh.
+- `base_fee_yearly` ou `base_fee_monthly` : abonnement facultatif par an ou
+  par mois ; une valeur mensuelle est multipliée par 12. Avec un prix, le
+  chiffre du milieu affiche le coût prévu de l'année contractuelle,
+  consommation prévue × prix + abonnement annuel (après la fin : le coût
+  réel). Le survol affiche le calcul. Sans prix, il affiche la consommation
+  moyenne par jour.
+- `currency` : défaut `EUR`.
 - `show_done_days` : jours après la fin du contrat pendant lesquels la carte
   affiche encore la période terminée avec son index de fin (défaut `30`,
   `0` = basculer aussitôt).
@@ -419,6 +427,8 @@ card_type: billing
 entity: sensor.grid_import_total
 live_entity: sensor.grid_meter_realtime
 contract_start: 2026-03-01
+price_ct_per_kwh: 32.5
+base_fee_monthly: 12.50
 ```
 
 ## Installation via HACS

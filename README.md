@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](README.de.md) · [Français](README.fr.md) · [日本語](README.ja.md)
 
-Version 2.8.0 · [Changelog](CHANGELOG.md)
+Version 2.9.0 · [Changelog](CHANGELOG.md)
 
 Lovelace Custom Card for Home Assistant. A single card whose behaviour is
 chosen via `card_type` in a visual configuration form. Most types draw
@@ -350,8 +350,8 @@ feedin_entity: sensor.pv_feedin
 No bar chart. Shows the meter reading on the reading date at the start of
 your contract and, once the contract year is over, the reading on its last
 day, so start and end reading appear without any manual work. In between
-the card shows the consumption so far, a projection for the whole contract
-year, the remaining days and a progress bar; the end tile shows the
+the card shows the consumption so far, the expected cost of the contract
+year (with a price set), the remaining days and a progress bar; the end tile shows the
 projected end reading (marked "forecast") until the real one is known.
 
 - `entity`: the electricity meter, a cumulative kWh meter with long-term
@@ -367,6 +367,14 @@ projected end reading (marked "forecast") until the real one is known.
   when the main meter reports rarely, for example a smart meter gateway read
   twice a day. It must show the same meter reading (for example an IR reader
   on the same meter); a value below the start reading is ignored.
+- `price_ct_per_kwh`: optional energy price in cents per kWh.
+- `base_fee_yearly` or `base_fee_monthly`: optional base price per year or
+  per month; a monthly value is multiplied by 12. With a price set, the
+  middle figure shows the expected cost of the contract year, forecast
+  consumption × energy price + yearly base price (after the end: the actual
+  cost). Hovering over it shows the calculation. Without a price it shows the
+  average consumption per day.
+- `currency`: default `EUR`.
 - `show_done_days`: days after the contract end during which the card
   still shows the completed period with its end reading (default `30`,
   `0` = switch at once).
@@ -383,6 +391,8 @@ card_type: billing
 entity: sensor.grid_import_total
 live_entity: sensor.grid_meter_realtime
 contract_start: 2026-03-01
+price_ct_per_kwh: 32.5
+base_fee_monthly: 12.50
 ```
 
 ## Installation via HACS

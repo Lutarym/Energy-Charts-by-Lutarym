@@ -2,7 +2,7 @@
 
 [English](README.md) · **Deutsch** · [Français](README.fr.md) · [日本語](README.ja.md)
 
-Version 2.8.0 · [Changelog](CHANGELOG.md)
+Version 2.9.0 · [Changelog](CHANGELOG.md)
 
 Lovelace Custom Card für Home Assistant. Eine einzige Karte, deren Verhalten
 über `card_type` in einem grafischen Konfigurationsformular gewählt wird. Die
@@ -363,8 +363,8 @@ feedin_entity: sensor.pv_feedin
 Kein Balkendiagramm. Zeigt den Zählerstand am Ablesedatum des
 Vertragsbeginns und, sobald das Vertragsjahr vorbei ist, den Stand am
 letzten Vertragstag. Anfangs- und Endstand erscheinen so ohne Handarbeit.
-Dazwischen zeigt die Karte den Verbrauch bisher, eine Hochrechnung aufs
-ganze Vertragsjahr, die Restlaufzeit und einen Fortschrittsbalken; die
+Dazwischen zeigt die Karte den Verbrauch bisher, die erwarteten Kosten des
+Vertragsjahres (mit eingetragenem Preis), die Restlaufzeit und einen Fortschrittsbalken; die
 Ende-Kachel zeigt bis zum echten Endstand den hochgerechneten (Markierung
 „Prognose“).
 
@@ -381,6 +381,14 @@ Ende-Kachel zeigt bis zum echten Endstand den hochgerechneten (Markierung
   wenn der Hauptzähler nur selten meldet, etwa ein iMSys mit zwei Auslesungen
   am Tag. Er muss denselben Zählerstand zeigen (z. B. ein IR-Lesekopf am
   selben Zähler); ein Wert unter dem Startstand wird ignoriert.
+- `price_ct_per_kwh`: optionaler Arbeitspreis in Cent pro kWh.
+- `base_fee_yearly` oder `base_fee_monthly`: optionaler Grundpreis pro Jahr
+  oder pro Monat; ein Monatswert wird mal 12 gerechnet. Mit Preis zeigt die
+  mittlere Kennzahl die erwarteten Kosten des Vertragsjahres, prognostizierter
+  Verbrauch × Arbeitspreis + Grundpreis im Jahr (nach Vertragsende: die
+  tatsächlichen Kosten). Mit der Maus darüber erscheint die Rechnung. Ohne
+  Preis steht dort der Verbrauch pro Tag.
+- `currency`: Standard `EUR`.
 - `show_done_days`: Tage nach Vertragsende, in denen die Karte noch den
   abgeschlossenen Zeitraum mit seinem Endstand zeigt (Standard `30`, `0` =
   sofort umschalten).
@@ -397,6 +405,8 @@ card_type: billing
 entity: sensor.netzbezug_zaehlerstand
 live_entity: sensor.stromzaehler_echtzeit
 contract_start: 2026-03-01
+price_ct_per_kwh: 32.5
+base_fee_monthly: 12.50
 ```
 
 ## Installation über HACS

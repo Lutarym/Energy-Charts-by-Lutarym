@@ -13,7 +13,8 @@
  *   contract_start: 2026-03-01 # only for "billing": reading date at contract start. The card moves
  *                          # on to the next contract year by itself; the period ends the day before the
  *                          # anniversary. entity = meter reading (kWh), live_entity = optional real-time
- *                          # meter for the current reading, start_reading = optional manual start value.
+ *                          # meter for the current reading, start_reading = optional manual start value,
+ *                          # price_ct_per_kwh + base_fee_yearly = expected cost of the contract year.
  *   entity: sensor.xyz     # optional, overrides the preset default
  *   grid_entity: sensor.xyz # required for "wallbox_eff": the grid draw. May be a POWER sensor (W/kW) or an
  *                          # ENERGY sensor (kWh). Power is integrated from its recorded hourly means into
@@ -62,7 +63,7 @@
  * plus optional overrides can be chosen conveniently in the visual editor.
  */
 
-const CARD_VERSION = "2.8.0";
+const CARD_VERSION = "2.9.0";
 
 // ── Simple i18n helper (falls back to English) ─────────────────────────
 
@@ -235,6 +236,12 @@ const I18N = {
     blConsumed: 'Consumption',
     blProjected: 'Projection',
     blRemaining: 'Remaining',
+    blCostExpected: 'Expected cost',
+    blCost: 'Cost',
+    blCostTip: '{kwh} kWh × {price} ct/kWh + {fee} base price',
+    editorBlPrice: 'Energy price (optional)',
+    editorBlPriceHint: 'Price per kWh in cents. Together with the yearly base price the card shows the expected cost of the contract year (forecast consumption × price + base price).',
+    editorBlBaseFeeHint: 'Enter yearly or monthly; monthly is multiplied by 12.',
     blDays: 'days',
     blPerDay: 'Ø per day',
     blLength: 'Period',
@@ -429,6 +436,12 @@ const I18N = {
     blConsumedSoFar: 'Verbrauch bisher',
     blConsumed: 'Verbrauch',
     blProjected: 'Hochrechnung',
+    blCostExpected: 'Erwartete Kosten',
+    blCost: 'Kosten',
+    blCostTip: '{kwh} kWh × {price} ct/kWh + {fee} Grundpreis',
+    editorBlPrice: 'Arbeitspreis (optional)',
+    editorBlPriceHint: 'Preis pro kWh in Cent. Zusammen mit dem Grundpreis zeigt die Karte die zu erwartenden Kosten des Vertragsjahres (prognostizierter Verbrauch × Arbeitspreis + Grundpreis).',
+    editorBlBaseFeeHint: 'Jährlich oder monatlich eintragen; monatlich wird mal 12 gerechnet.',
     blRemaining: 'Restlaufzeit',
     blDays: 'Tage',
     blPerDay: 'Ø pro Tag',
@@ -625,6 +638,12 @@ const I18N = {
     blConsumed: 'Consommation',
     blProjected: 'Projection',
     blRemaining: 'Reste',
+    blCostExpected: 'Coût prévu',
+    blCost: 'Coût',
+    blCostTip: '{kwh} kWh × {price} ct/kWh + {fee} abonnement',
+    editorBlPrice: 'Prix de l\'énergie (facultatif)',
+    editorBlPriceHint: 'Prix par kWh en centimes. Avec l\'abonnement annuel, la carte affiche le coût prévu de l\'année contractuelle (consommation prévue × prix + abonnement).',
+    editorBlBaseFeeHint: 'Saisir par an ou par mois ; le mensuel est multiplié par 12.',
     blDays: 'jours',
     blPerDay: 'Ø par jour',
     blLength: 'Période',
@@ -819,6 +838,12 @@ const I18N = {
     blConsumedSoFar: 'これまでの使用量',
     blConsumed: '使用量',
     blProjected: '見込み',
+    blCostExpected: '見込み料金',
+    blCost: '料金',
+    blCostTip: '{kwh} kWh × {price} ct/kWh + 基本料金 {fee}',
+    editorBlPrice: '電力量料金（任意）',
+    editorBlPriceHint: '1 kWh あたりの単価（セント）。年間の基本料金と合わせて、契約年の見込み料金（予測使用量 × 単価 + 基本料金）を表示します。',
+    editorBlBaseFeeHint: '年額または月額で入力。月額は12倍します。',
     blRemaining: '残り',
     blDays: '日',
     blPerDay: '1日平均',
@@ -1933,6 +1958,13 @@ class EnergyChartsByLutarym extends HTMLElement {
         startKey,
         manualStart,
         doneDays: doneDays == null ? 30 : Math.max(0, Math.round(doneDays)),
+        // Kosten: Arbeitspreis in ct/kWh, Grundpreis in Waehrung pro Jahr.
+        priceCt: lutarymNum(config.price_ct_per_kwh),
+        // Grundpreis jaehrlich oder monatlich; monatlich wird aufs Jahr
+        // hochgerechnet. Sind beide gesetzt, gilt der jaehrliche.
+        baseFeeYearly: lutarymNum(config.base_fee_yearly)
+          ?? (lutarymNum(config.base_fee_monthly) != null ? lutarymNum(config.base_fee_monthly) * 12 : null),
+        currency: config.currency || 'EUR',
         title: config.title, // Standardtitel erst beim Zeichnen, in der Sprache von HA
         titleFontSize: lutarymNum(config.title_font_size) || 14,
         appearance: config.appearance ?? 'auto',
@@ -3582,16 +3614,32 @@ class EnergyChartsByLutarym extends HTMLElement {
           <div class="bl-vl">${done ? val(end.v, end.approx) : val(endForecast, true)}</div>
         </div>`;
 
-      const stat = (label, value, unit, cls = '') => `<div class="bl-stat">
+      const stat = (label, value, unit, cls = '', tip = '') => `<div class="bl-stat"${tip ? ` title="${lutarymEsc(tip)}"` : ''}>
           <div class="bl-sl">${label}</div>
           <div class="bl-sv ${cls}">${value}${unit && value !== '–' ? `<span class="bl-unit">${unit}</span>` : ''}</div>
         </div>`;
+      // Kosten des Vertragsjahres: Verbrauch des ganzen Jahres (abgeschlossen:
+      // tatsaechlich, sonst prognostiziert) x Arbeitspreis + Grundpreis.
+      // Die Hochrechnung in kWh steckt schon im Endstand der Prognose und
+      // wird deshalb nicht noch einmal gezeigt.
+      const hasPrice = cfg.priceCt != null || cfg.baseFeeYearly != null;
+      const yearKwh = done ? consumed : projected;
+      const cost = (hasPrice && yearKwh != null)
+        ? yearKwh * (cfg.priceCt ?? 0) / 100 + (cfg.baseFeeYearly ?? 0) : null;
+      const currency = lutarymEsc(cfg.currency || 'EUR');
+      const costTip = cost != null ? t(hass, 'blCostTip', {
+        kwh: num(yearKwh), price: lutarymFmt(hass, cfg.priceCt ?? 0, 0, 2),
+        fee: `${lutarymFmt(hass, cfg.baseFeeYearly ?? 0, 2, 2)}${NB}${currency}`,
+      }) : '';
+      const costStat = (label) => stat(label, cost != null ? lutarymFmt(hass, cost, 2, 2) : '–', currency, '', costTip);
       const stats = done
         ? stat(t(hass, 'blConsumed'), consumed != null ? num(consumed) : '–', 'kWh', 'acc')
-          + stat(t(hass, 'blPerDay'), perDay != null ? num(perDay) : '–', 'kWh')
+          + (hasPrice ? costStat(t(hass, 'blCost'))
+                      : stat(t(hass, 'blPerDay'), perDay != null ? num(perDay) : '–', 'kWh'))
           + stat(t(hass, 'blLength'), String(totalDays), t(hass, 'blDays'))
         : stat(t(hass, 'blConsumedSoFar'), consumed != null ? num(consumed) : '–', 'kWh', 'acc')
-          + stat(t(hass, 'blProjected'), projected != null ? num(projected) : '–', 'kWh')
+          + (hasPrice ? costStat(t(hass, 'blCostExpected'))
+                      : stat(t(hass, 'blPerDay'), perDay != null ? num(perDay) : '–', 'kWh'))
           + stat(t(hass, 'blRemaining'), String(remaining), t(hass, 'blDays'));
 
       const pct = lutarymFmt(hass, frac * 100, 1, 1);
@@ -4700,6 +4748,8 @@ class EnergyChartsByLutarymEditor extends HTMLElement {
     delete preserved.start_reading;
     delete preserved.live_entity;
     delete preserved.show_done_days;
+    delete preserved.price_ct_per_kwh;
+    delete preserved.currency;
     preserved.card_type = value;
 
     this._config = preserved;
@@ -5348,6 +5398,17 @@ class EnergyChartsByLutarymEditor extends HTMLElement {
         t(hass, 'editorLiveEntity'), t(hass, 'editorLiveEntityHint'), { entity: {} },
         'live_entity', this._config.live_entity,
       ));
+      form.appendChild(this._numberRow(
+        t(hass, 'editorBlPrice'), t(hass, 'editorBlPriceHint'),
+        'price_ct_per_kwh', this._config.price_ct_per_kwh, 0, null, false, '32', 0.01, 'ct/kWh',
+      ));
+      form.appendChild(this._sideBySide(
+        this._numberRow(t(hass, 'editorBaseFeeYearly'), null, 'base_fee_yearly',
+          this._config.base_fee_yearly, 0, null, false, t(hass, 'phBaseFeeYearly'), 0.01, ''),
+        this._numberRow(t(hass, 'editorBaseFeeMonthly'), t(hass, 'editorBlBaseFeeHint'), 'base_fee_monthly',
+          this._config.base_fee_monthly, 0, null, false, t(hass, 'phBaseFeeMonthly'), 0.01, ''),
+      ));
+      form.appendChild(this._row(t(hass, 'editorCurrency'), null, { text: {} }, 'currency', this._config.currency || 'EUR'));
       form.appendChild(this._numberRow(
         t(hass, 'editorShowDoneDays'), t(hass, 'editorShowDoneDaysHint'),
         'show_done_days', this._config.show_done_days, 0, 365, false, '30', 1, t(hass, 'unitDays'),
