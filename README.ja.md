@@ -2,7 +2,7 @@
 
 [English](README.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · **日本語**
 
-バージョン 2.13.3 · [変更履歴](CHANGELOG.md)
+バージョン 2.13.4 · [変更履歴](CHANGELOG.md)
 
 Home Assistant 用の Lovelace カスタムカードです。1枚のカードの動作を、視覚的な
 設定フォームの `card_type` で選びます。ほとんどの種類は月ごとの棒グラフを描き
@@ -360,7 +360,7 @@ type: custom:energy-charts-by-lutarym
 card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | rooms | billing | billing_feedin
 show_legend: false        # 任意：グラフ内の小さな年マーカー、既定：false
 y_max: null               # 任意：Y軸の上限を固定（空欄で自動）
-y_headroom: 20            # 任意：自動モードで最も高いバーの上に確保する余白（%、既定：20）
+y_headroom: 5             # 任意：自動モードで最も高い値の上に確保する余白（%、既定：5）
 
 # --- akku のみ ---
 stat_mode: mean           # mean | minmax（バーは0のまま、最小／最大をひげで表示、専用の軸なし）

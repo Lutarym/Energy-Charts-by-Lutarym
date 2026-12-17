@@ -62,7 +62,7 @@
  * plus optional overrides can be chosen conveniently in the visual editor.
  */
 
-const CARD_VERSION = "2.13.3";
+const CARD_VERSION = "2.13.4";
 
 // ── Simple i18n helper (falls back to English) ─────────────────────────
 
@@ -128,7 +128,7 @@ const I18N = {
     editorYMax: 'Axis maximum',
     editorYMaxHint: 'Fixed top value for the Y-axis. Leave empty for automatic',
     editorYHeadroom: 'Headroom',
-    editorYHeadroomHint: 'Extra space above the highest bar (automatic mode). Default: 20%',
+    editorYHeadroomHint: 'Extra space above the highest bar (automatic mode). Default: 5%',
     editorStatMode: 'Display',
     editorStatModeHint: 'How each month is summarized',
     statModeMean: 'Average',
@@ -289,7 +289,7 @@ const I18N = {
     editorYMax: 'Achsen-Maximum',
     editorYMaxHint: 'Fester oberer Wert der Y-Achse. Leer lassen für automatisch',
     editorYHeadroom: 'Kopffreiheit',
-    editorYHeadroomHint: 'Zusätzlicher Platz über dem höchsten Balken (Automatik-Modus). Standard: 20%',
+    editorYHeadroomHint: 'Zusätzlicher Platz über dem höchsten Balken (Automatik-Modus). Standard: 5%',
     editorStatMode: 'Darstellung',
     editorStatModeHint: 'Wie jeder Monat zusammengefasst wird',
     statModeMean: 'Durchschnitt',
@@ -450,7 +450,7 @@ const I18N = {
     editorYMax: 'Maximum de l\'axe',
     editorYMaxHint: 'Valeur haute fixe de l\'axe Y. Laisser vide pour automatique',
     editorYHeadroom: 'Marge haute',
-    editorYHeadroomHint: 'Espace supplémentaire au-dessus de la barre la plus haute (mode automatique). Par défaut : 20%',
+    editorYHeadroomHint: 'Espace supplémentaire au-dessus de la barre la plus haute (mode automatique). Par défaut : 5%',
     editorStatMode: 'Affichage',
     editorStatModeHint: 'Comment chaque mois est résumé',
     statModeMean: 'Moyenne',
@@ -611,7 +611,7 @@ const I18N = {
     editorYMax: '軸の最大値',
     editorYMaxHint: 'Y軸の上限を固定します。空欄で自動',
     editorYHeadroom: '上の余白',
-    editorYHeadroomHint: '最も高いバーの上に確保する余白（自動モード）。既定値：20%',
+    editorYHeadroomHint: '最も高いバーの上に確保する余白（自動モード）。既定値：5%',
     editorStatMode: '表示方法',
     editorStatModeHint: '各月をどのようにまとめるか',
     statModeMean: '平均',
@@ -3401,25 +3401,33 @@ class EnergyChartsByLutarym extends HTMLElement {
     //   1. y_max (hard user override) — exact axis top, no rounding, every preset.
     //   2. fixed presets (autarkie/akku 0-100%) — stay 0-100 UNLESS the user
     //      explicitly sets a headroom, which switches them to data-zoom too.
-    //   3. dynamic across all series with configurable headroom (default 20%).
+    //   3. dynamic across all series with configurable headroom (default 5 %
+    //      since 2.13.4; the top is the next tick step above the peak, not
+    //      the next "nice" number, so 1.700 no longer gets an axis up to 2.500).
     const explicitHeadroom = this._config.yHeadroom != null;
-    const headroomFactor = 1 + (this._config.yHeadroom ?? 20) / 100;
+    const headroomFactor = 1 + (this._config.yHeadroom ?? 5) / 100;
     const peakOf = () => {
       if (rangeMode) {
         const allMax = series.flat().filter(v => v !== null).map(v => v.max).filter(v => v != null && v >= 0);
         return allMax.length ? Math.max(...allMax) : 0;
       }
-      const allVals = series.flat().filter(v => v !== null && v >= 0);
+      const allVals = series.flat().filter(v => v != null && v >= 0);
       return allVals.length ? Math.max(...allVals) : 0;
     };
-    let maxVal;
+    const TICKS_TARGET = px < 280 ? 3 : 4;
+    let maxVal, yStep;
     if (this._config.yMax != null && this._config.yMax > 0) {
       maxVal = this._config.yMax;
+      yStep = maxVal / (TICKS_TARGET + 1);
     } else if (this._preset.fixedMax != null && !explicitHeadroom) {
       maxVal = this._preset.fixedMax;
+      yStep = lutarymNiceStep(maxVal / 5);
     } else {
-      maxVal = this._niceMax(peakOf() * headroomFactor);
+      const target = peakOf() * headroomFactor || 1;
+      yStep = lutarymNiceStep(target / TICKS_TARGET);
+      maxVal = Math.ceil(target / yStep - 1e-9) * yStep;
     }
+    const TICKS = Math.max(1, Math.round(maxVal / yStep));
 
     // Right-axis scale. For kWp/peak-power it's 0-based (covers the static
     // kWp line and the measured monthly peaks, so a peak that slightly
@@ -3444,7 +3452,16 @@ class EnergyChartsByLutarym extends HTMLElement {
         const monthly = monthlyTempFor(lastIndex);
         tVals = monthly.flatMap(m => m ? [m.mean, m.min, m.max] : []).filter(v => v != null);
       }
-      [rightMin, rightMax] = tVals.length ? this._niceRange(Math.min(...tVals), Math.max(...tVals)) : [-10, 20];
+      const lo = tVals.length ? Math.min(...tVals) : -10;
+      const hi = tVals.length ? Math.max(...tVals) : 20;
+      // Gleich viele Teilstriche wie links, mit runden Schritten.
+      let st = lutarymNiceStep((hi - lo) / TICKS || 1);
+      for (let k = 0; k < 6; k++) {
+        rightMin = Math.floor(lo / st) * st;
+        rightMax = rightMin + st * TICKS;
+        if (rightMax >= hi) break;
+        st = lutarymNiceStep(st * 1.01);
+      }
     } else if (showRightAxis) {
       const peakVals = hasPeakPower
         ? (this._peakPowerData || []).flat().filter(v => v != null && v >= 0)
@@ -3453,15 +3470,15 @@ class EnergyChartsByLutarym extends HTMLElement {
         ? (this._distanceData || []).flat().filter(v => v != null && v >= 0)
         : [];
       const candidates = kwp != null ? [...peakVals, kwp] : [...peakVals, ...distanceVals];
-      rightMax = this._niceMax(candidates.length ? Math.max(...candidates) : (kwp || 1));
+      const top = (candidates.length ? Math.max(...candidates) : (kwp || 1)) * 1.03;
+      rightMax = lutarymNiceStep(top / TICKS) * TICKS;
     }
     // Maps a right-axis value (kW/kWp, km, or °C) to its y coordinate.
     const yForRight = v => pad.top + plotH - ((v - rightMin) / (rightMax - rightMin)) * plotH;
 
-    const TICKS = px < 280 ? 4 : 5;
     let grid = '', yLabels = '', yLabelsRight = '';
     for (let i = 0; i <= TICKS; i++) {
-      const v = (maxVal / TICKS) * i;
+      const v = Math.min(yStep * i, maxVal);
       const y = pad.top + plotH - (v / maxVal) * plotH;
       if (i > 0) grid += `<line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${pad.left + plotW}" y2="${y.toFixed(1)}" stroke="var(--divider-color)" stroke-width="0.6" opacity="0.7"/>`;
       yLabels += `<text x="${pad.left - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="${fAxis}" fill="var(--secondary-text-color)" opacity="0.8">${lutarymFmt(this._hass, v, 0, Number.isInteger(v) ? 0 : 1)}</text>`;
@@ -3470,6 +3487,8 @@ class EnergyChartsByLutarym extends HTMLElement {
       for (let i = 0; i <= TICKS; i++) {
         const v = rightMin + ((rightMax - rightMin) / TICKS) * i;
         const y = yForRight(v);
+        // Kein Teilstrich-Label, wo das kWp-Label steht (es ueberlappte).
+        if (kwp != null && Math.abs(y - (yForRight(Math.min(kwp, rightMax)) - 4)) < fAxis + 2) continue;
         yLabelsRight += `<text x="${(pad.left + plotW + 6).toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="start" font-size="${fAxis}" fill="var(--secondary-text-color)">${lutarymFmt(this._hass, v, 0, Number.isInteger(v) ? 0 : 1)}</text>`;
       }
     }
@@ -3481,7 +3500,10 @@ class EnergyChartsByLutarym extends HTMLElement {
     let bars = '', xLabels = '', valLabels = '', hits = '';
     const xOf = m => pad.left + m * slotW + slotW / 2;
     const yOf = v => pad.top + plotH - (Math.min(Math.max(v, 0), maxVal) / maxVal) * plotH;
-    const valOf = v => v == null ? null : (rangeMode ? (v.mean ?? null) : v);
+    // Summen-Vorlagen: negative Monatswerte kommen von Zaehlertausch oder
+    // -ruecksetzung in der Statistik und werden ignoriert (seit 2.13.4).
+    const sumPreset = this._preset.aggregate !== 'avg';
+    const valOf = v => v == null ? null : (rangeMode ? (v.mean ?? null) : (sumPreset && v < 0 ? null : v));
     const smooth = pts => pts.map((p, i) => {
       if (!i) return `M${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
       const q = pts[i - 1], mx = ((q.x + p.x) / 2).toFixed(1);
@@ -3561,7 +3583,7 @@ class EnergyChartsByLutarym extends HTMLElement {
       for (let s = lastIndex; s >= 0; s--) {
         if (s === lastIndex && m > currentMonth) continue;
         const v = series[s] ? series[s][m] : null;
-        if (v == null || valOf(v) == null) continue;
+        if (v == null || valOf(v) == null) continue;  // auch negative Summenwerte
         parts.push(this._tooltipText(label, years[s], v));
       }
       if (parts.length) {
@@ -3780,7 +3802,9 @@ class EnergyChartsByLutarym extends HTMLElement {
     if (this._preset.aggregate === 'avg') {
       return this._weightedMean(arr, yearIdx);
     }
-    return vals.reduce((a, b) => a + b, 0);
+    // Negative Monatswerte (Zaehlertausch, Ruecksetzung) zaehlen nicht.
+    const pos = vals.filter(v => v >= 0);
+    return pos.length ? pos.reduce((a, b) => a + b, 0) : null;
   }
 
   // Zeitgewichtetes Mittel ueber die Monate eines Jahres. Jeder Monat zaehlt
@@ -3867,23 +3891,30 @@ class EnergyChartsByLutarym extends HTMLElement {
     const L = years.length - 1;
     if (L < 1) return null;
     const mean = v => (v != null && typeof v === 'object') ? v.mean : v;
-    const cur = mean(this._summary(this._seriesData[L] || [], L));
+    let cur = mean(this._summary(this._seriesData[L] || [], L));
     let ref;
     if (this._preset.aggregate === 'avg') {
       ref = mean(this._summary(this._seriesData[L - 1] || [], L - 1));
     } else {
+      // Nur Monate, die in beiden Jahren gueltige Werte haben: faengt die
+      // Aufzeichnung im Vorjahr erst im November an, vergleicht die Karte
+      // auch nur November und Dezember.
       const prev = this._seriesData[L - 1] || [];
+      const curArr = this._seriesData[L] || [];
       const b = lutarymMonthBounds(lutarymServerTz(this._hass), years[L]);
       const now = Date.now();
       const f = Math.min(1, Math.max(0, (now - b[currentMonth]) / Math.max(1, b[currentMonth + 1] - b[currentMonth])));
-      let sum = 0, any = false;
+      let sum = 0, curSum = 0, n = 0;
       for (let m = 0; m <= currentMonth; m++) {
-        const v = prev[m];
-        if (v == null) continue;
-        any = true;
+        const v = prev[m], c = curArr[m];
+        // 0 im Vorjahr ist meist der Monat einer Ruecksetzung, kein echter Wert.
+        if (v == null || v <= 0 || c == null || c < 0) continue;
+        n++;
         sum += m === currentMonth ? v * f : v;
+        curSum += c;
       }
-      ref = any ? sum : null;
+      ref = n ? sum : null;
+      cur = n ? curSum : null;
     }
     if (cur == null || ref == null) return null;
     const pts = this._preset.valueSuffix === '%';

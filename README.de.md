@@ -2,7 +2,7 @@
 
 [English](README.md) · **Deutsch** · [Français](README.fr.md) · [日本語](README.ja.md)
 
-Version 2.13.3 · [Changelog](CHANGELOG.md)
+Version 2.13.4 · [Changelog](CHANGELOG.md)
 
 Lovelace Custom Card für Home Assistant. Eine einzige Karte, deren Verhalten
 über `card_type` in einem grafischen Konfigurationsformular gewählt wird. Die
@@ -410,7 +410,7 @@ type: custom:energy-charts-by-lutarym
 card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | rooms | billing | billing_feedin
 show_legend: false        # optional: kleine Jahres-Marker im Diagramm, Standard: false
 y_max: null               # optional: fester oberer Wert der Y-Achse (leer lassen für automatisch)
-y_headroom: 20            # optional: zusätzlicher Platz in % über dem höchsten Balken im Automatikmodus (Standard: 20)
+y_headroom: 5             # optional: zusätzlicher Platz in % über dem höchsten Wert im Automatikmodus (Standard: 5)
 
 # --- nur akku ---
 stat_mode: mean           # mean | minmax (Balken bleibt bei 0, Min/Max als Whisker, keine eigene Achse)
