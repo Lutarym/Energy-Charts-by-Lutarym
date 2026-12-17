@@ -64,7 +64,7 @@
  * plus optional overrides can be chosen conveniently in the visual editor.
  */
 
-const CARD_VERSION = "2.10.0";
+const CARD_VERSION = "2.11.0";
 
 // ── Simple i18n helper (falls back to English) ─────────────────────────
 
@@ -238,6 +238,9 @@ const I18N = {
     blProjected: 'Projection',
     blRemaining: 'Remaining',
     blCostExpected: 'Expected cost',
+    blFcPrev: 'Forecast: the remaining days as in the same period of the previous year',
+    blFcRecent: 'Forecast: the remaining days at the average of the last 30 days',
+    blFcLinear: 'Forecast: extrapolated linearly (no previous-year data yet)',
     blFeedinSoFar: 'Feed-in so far',
     blFeedin: 'Feed-in',
     blRevenueExpected: 'Expected revenue',
@@ -445,6 +448,9 @@ const I18N = {
     blConsumed: 'Verbrauch',
     blProjected: 'Hochrechnung',
     blCostExpected: 'Erwartete Kosten',
+    blFcPrev: 'Prognose: Resttage wie im gleichen Zeitraum des Vorjahres',
+    blFcRecent: 'Prognose: Resttage mit dem Schnitt der letzten 30 Tage',
+    blFcLinear: 'Prognose: linear hochgerechnet (noch keine Vorjahresdaten)',
     blFeedinSoFar: 'Einspeisung bisher',
     blFeedin: 'Einspeisung',
     blRevenueExpected: 'Erwartete Vergütung',
@@ -654,6 +660,9 @@ const I18N = {
     blProjected: 'Projection',
     blRemaining: 'Reste',
     blCostExpected: 'Coût prévu',
+    blFcPrev: 'Prévision : jours restants comme sur la même période de l\'année précédente',
+    blFcRecent: 'Prévision : jours restants à la moyenne des 30 derniers jours',
+    blFcLinear: 'Prévision : extrapolation linéaire (pas encore de données de l\'année précédente)',
     blFeedinSoFar: 'Injection à ce jour',
     blFeedin: 'Injection',
     blRevenueExpected: 'Recette prévue',
@@ -861,6 +870,9 @@ const I18N = {
     blConsumed: '使用量',
     blProjected: '見込み',
     blCostExpected: '見込み料金',
+    blFcPrev: '予測：残りの日数を前年同期間の実績で計算',
+    blFcRecent: '予測：残りの日数を直近30日の平均で計算',
+    blFcLinear: '予測：直線的に計算（前年のデータなし）',
     blFeedinSoFar: 'これまでの売電量',
     blFeedin: '売電量',
     blRevenueExpected: '見込み売電収入',
@@ -2642,7 +2654,9 @@ class EnergyChartsByLutarym extends HTMLElement {
     const w = this._billingWindow();
     const tz = lutarymServerTz(this._hass);
     const useManual = w.k === 0 && c.manualStart != null;
-    const key = 'bl|' + JSON.stringify([c.entity, c.startKey, useManual ? c.manualStart : null, tz, w.s, w.done]);
+    const today = lutarymWall(Date.now(), tz);
+    const key = 'bl|' + JSON.stringify([c.entity, c.startKey, useManual ? c.manualStart : null, tz, w.s, w.done,
+      `${today.y}-${today.mo}-${today.d}`]);
     if (!force) {
       const hit = lutarymCacheGet(key);
       if (hit && this._dataKey !== key) {
@@ -2655,12 +2669,13 @@ class EnergyChartsByLutarym extends HTMLElement {
     const run = (this._blRun = (this._blRun || 0) + 1);
     this._lastFetch = Date.now();
     try {
-      const [start, end] = await Promise.all([
+      const [start, end, rest] = await Promise.all([
         useManual ? { v: c.manualStart, manual: true }
           : (w.notStarted ? null : this._readingAt(c.entity, w.s)),
         w.done ? this._readingAt(c.entity, w.e) : null,
+        (w.done || w.notStarted) ? null : this._billingRestModel(c.entity, w).catch(() => null),
       ]);
-      const data = { s: w.s, e: w.e, start, end };
+      const data = { s: w.s, e: w.e, start, end, rest };
       lutarymCacheSet(key, data);
       if (run !== this._blRun) return;
       this._billingData = data;
@@ -2674,6 +2689,55 @@ class EnergyChartsByLutarym extends HTMLElement {
     } finally {
       if (run === this._blRun) this._render();
     }
+  }
+
+  // Wie viel kommt bis Vertragsende noch dazu? Linear hochgerechnet waere
+  // es bei PV-Einspeisung im Dezember viel zu viel (der Sommer steckt im
+  // Schnitt), beim Bezug mit Waermepumpe zu wenig. Deshalb saisonal:
+  //  1. 'prev': die Tageswerte desselben Zeitraums im Vorjahr, von heute
+  //     bis zum Vertragsende ein Jahr frueher (das ist genau der aktuelle
+  //     Vertragsbeginn). Heute zaehlt nur mit dem noch offenen Tagesanteil.
+  //  2. 'recent': fehlt das Vorjahr, der Tagesschnitt der letzten 30 Tage.
+  //  3. sonst null - dann rechnet die Karte wie bisher linear.
+  async _billingRestModel(entity, w) {
+    const tz = lutarymServerTz(this._hass);
+    const D = 86400000;
+    const now = Date.now();
+    const td = lutarymWall(now, tz);
+    const todayStart = lutarymAt(tz, td.y, td.mo, td.d);
+    const prevFrom = lutarymAt(tz, td.y - 1, td.mo, td.d);
+    const prevTo = w.s;                       // Vertragsende minus ein Jahr
+    const recentFrom = lutarymAt(tz, td.y, td.mo, td.d - 30);
+    const from = Math.min(prevFrom, recentFrom);
+    const res = await lutarymCallWS(this._hass, {
+      type:          'recorder/statistics_during_period',
+      start_time:    new Date(from).toISOString(),
+      end_time:      new Date(todayStart - 1).toISOString(),
+      statistic_ids: [entity],
+      period:        'day',
+      types:         ['change'],
+      units:         { energy: 'kWh' },
+    });
+    let prevAfter = 0, prevToday = null, prevDays = 0, recentSum = 0, recentDays = 0;
+    const prevTomorrow = lutarymAt(tz, td.y - 1, td.mo, td.d + 1);
+    for (const r of res?.[entity] ?? []) {
+      const v = Number(r.change);
+      if (r.change == null || !Number.isFinite(v) || v < 0) continue;   // Luecke oder Zaehlerreset
+      const ms = lutarymRowMs(r);
+      if (ms >= prevFrom && ms < prevTo) {
+        prevDays++;
+        if (ms < prevTomorrow) prevToday = v; else prevAfter += v;
+      }
+      if (ms >= recentFrom && ms < todayStart) { recentSum += v; recentDays++; }
+    }
+    const needDays = Math.max(1, Math.round((prevTo - prevFrom) / D));
+    if (prevTo > prevFrom && prevDays >= Math.max(1, Math.floor(needDays * 0.8))) {
+      // Fehlende einzelne Tage mit dem Schnitt der vorhandenen auffuellen.
+      const scale = needDays / prevDays;
+      return { method: 'prev', after: prevAfter * scale, today: prevToday ?? (prevAfter / Math.max(1, prevDays - 1)), day: todayStart };
+    }
+    if (recentDays >= 7) return { method: 'recent', perDay: recentSum / recentDays };
+    return null;
   }
 
   // Aktueller Zaehlerstand in kWh aus dem Zustand: zuerst der Echtzeitzaehler,
@@ -3634,7 +3698,26 @@ class EnergyChartsByLutarym extends HTMLElement {
       const frac = done ? 1 : Math.min(1, Math.max(0, (now - S) / span));
       const totalDays = Math.round(span / 86400000);
       const consumed = start ? (done ? end.v - start.v : (cur ? cur.v - start.v : null)) : null;
-      const projected = (!done && consumed != null && frac >= 0.02) ? consumed / frac : null;
+      // Rest bis Vertragsende: saisonal aus dem Vorjahr bzw. den letzten 30
+      // Tagen (siehe _billingRestModel), sonst linear.
+      const R = data.rest;
+      let restKwh = null, fcMethod = 'linear';
+      if (!done && consumed != null) {
+        const D = 86400000;
+        if (R?.method === 'prev' && now >= R.day && now < R.day + D) {
+          restKwh = R.after + R.today * (1 - (now - R.day) / D);
+          fcMethod = 'prev';
+        } else if (R?.method === 'recent' || (R?.method === 'prev')) {
+          // Tageswechsel seit dem Abruf: bis zum naechsten Abruf mit dem
+          // Tagesschnitt weiterrechnen.
+          const perDay = R.method === 'recent' ? R.perDay : (R.after + R.today) / Math.max(1, (E - R.day) / D);
+          restKwh = perDay * Math.max(0, E - now) / D;
+          fcMethod = R.method;
+        } else if (frac >= 0.02) {
+          restKwh = consumed / frac - consumed;
+        }
+      }
+      const projected = restKwh != null ? consumed + restKwh : null;
       const endForecast = projected != null ? start.v + projected : null;
       const remaining = Math.max(0, Math.ceil((E - Math.max(now, S)) / 86400000));
       const perDay = (consumed != null && frac > 0) ? consumed / (frac * span / 86400000) : null;
@@ -3654,7 +3737,7 @@ class EnergyChartsByLutarym extends HTMLElement {
       const endTile = `<div class="bl-tile${done ? '' : ' open'}">
           <div class="bl-th"><span>${t(hass, 'blEnd')}</span>${done ? badge(t(hass, 'blRead'), true) : (endForecast != null ? badge(t(hass, 'blForecast'), false) : '')}</div>
           <div class="bl-date">${day(lastDay)}</div>
-          <div class="bl-vl">${done ? val(end.v, end.approx) : val(endForecast, true)}</div>
+          <div class="bl-vl"${!done && endForecast != null ? ` title="${lutarymEsc(t(hass, fcMethod === 'prev' ? 'blFcPrev' : fcMethod === 'recent' ? 'blFcRecent' : 'blFcLinear'))}"` : ''}>${done ? val(end.v, end.approx) : val(endForecast, true)}</div>
         </div>`;
 
       const stat = (label, value, unit, cls = '', tip = '') => `<div class="bl-stat"${tip ? ` title="${lutarymEsc(tip)}"` : ''}>

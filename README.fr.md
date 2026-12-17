@@ -2,7 +2,7 @@
 
 [English](README.md) · [Deutsch](README.de.md) · **Français** · [日本語](README.ja.md)
 
-Version 2.10.0 · [Changelog](CHANGELOG.md)
+Version 2.11.0 · [Changelog](CHANGELOG.md)
 
 Carte Lovelace personnalisée pour Home Assistant. Une seule carte dont le
 comportement se choisit avec `card_type` dans un formulaire de configuration
@@ -421,6 +421,14 @@ Début et fin viennent des statistiques horaires à long terme : l'index à
 valeur enregistrée avant minuit. Avec un compteur relevé deux fois par jour,
 c'est le dernier relevé de la veille, la valeur qui reste valable jusqu'au
 relevé suivant.
+
+La prévision est saisonnière : les jours restants jusqu'à la fin du contrat
+comptent comme sur la même période de l'année précédente (statistiques
+journalières), pour que l'injection en décembre ou la consommation d'une
+pompe à chaleur en hiver ne soient pas extrapolées depuis la moyenne
+annuelle. Sans données de l'année précédente, la carte prend la moyenne
+journalière des 30 derniers jours, et seulement à défaut une extrapolation
+linéaire. Le survol de la prévision indique la méthode utilisée.
 
 ```yaml
 type: custom:energy-charts-by-lutarym

@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](README.de.md) · [Français](README.fr.md) · [日本語](README.ja.md)
 
-Version 2.10.0 · [Changelog](CHANGELOG.md)
+Version 2.11.0 · [Changelog](CHANGELOG.md)
 
 Lovelace Custom Card for Home Assistant. A single card whose behaviour is
 chosen via `card_type` in a visual configuration form. Most types draw
@@ -385,6 +385,13 @@ Start and end come from the hourly long-term statistics: the reading at
 recorded value before midnight. With a meter that is read only twice a day,
 that is the last readout of the previous day, the value that stays valid
 until the next readout.
+
+The forecast is seasonal: the remaining days until the contract end are
+counted as in the same period of the previous year (daily statistics), so
+feed-in in December or heat-pump consumption in winter is not extrapolated
+from the yearly average. Without previous-year data the card uses the daily
+average of the last 30 days, and only without that a linear extrapolation.
+Hovering over the forecast shows which method was used.
 
 ```yaml
 type: custom:energy-charts-by-lutarym

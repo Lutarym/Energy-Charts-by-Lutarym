@@ -2,7 +2,7 @@
 
 [English](README.md) · **Deutsch** · [Français](README.fr.md) · [日本語](README.ja.md)
 
-Version 2.10.0 · [Changelog](CHANGELOG.md)
+Version 2.11.0 · [Changelog](CHANGELOG.md)
 
 Lovelace Custom Card für Home Assistant. Eine einzige Karte, deren Verhalten
 über `card_type` in einem grafischen Konfigurationsformular gewählt wird. Die
@@ -398,6 +398,13 @@ Beginn und Ende kommen aus der stündlichen Langzeitstatistik: der Stand um
 aufgezeichnete Wert vor Mitternacht. Bei einem Zähler, der nur zweimal am Tag
 ausgelesen wird, ist das die letzte Auslesung des Vortags, der Wert, der bis
 zur nächsten Auslesung gilt.
+
+Die Prognose ist saisonal: Die Resttage bis Vertragsende zählen wie im
+gleichen Zeitraum des Vorjahres (Tagesstatistik), damit Einspeisung im
+Dezember oder Wärmepumpenverbrauch im Winter nicht aus dem Jahresschnitt
+hochgerechnet wird. Ohne Vorjahresdaten nimmt die Karte den Tagesschnitt
+der letzten 30 Tage, erst ohne diesen eine lineare Hochrechnung. Mit der
+Maus über der Prognose steht, welches Verfahren gilt.
 
 ```yaml
 type: custom:energy-charts-by-lutarym
