@@ -57,7 +57,7 @@
  * plus optional overrides can be chosen conveniently in the visual editor.
  */
 
-const CARD_VERSION = "2.7.0";
+const CARD_VERSION = "2.7.1";
 
 // ── Simple i18n helper (falls back to English) ─────────────────────────
 
@@ -1015,6 +1015,78 @@ function lutarymMonthOf(bounds, ms) {
 function lutarymRowMs(row) {
   const v = row && row.start;
   return typeof v === 'number' ? v : Date.parse(v);
+}
+
+// Ladeeffizienz: netzfreie Wallbox-Energie je Monat aus Stundenwerten.
+// Grundregel je Stunde: netzfrei_h = max(0, wallbox_h - netzbezug_h).
+//
+// Manche Netzzaehler melden nur selten neue Werte, etwa ein intelligentes
+// Messsystem (iMSys), das zweimal am Tag ausgelesen wird. Dann steht der
+// ganze Bezug von zwoelf Stunden in der einen Stunde der Auslesung, alle
+// anderen Stunden zeigen 0 - auch die, in denen das Auto aus dem Netz
+// geladen hat. Stuendlich gerechnet galt solches Laden als netzfrei, im
+// Dezember standen so 94 % statt eines einstelligen Werts.
+// In Monaten mit einem solchen Zaehler wird deshalb je Ableseintervall
+// gerechnet: die Stunden bis einschliesslich der naechsten Stunde mit
+// Bezug bilden ein Intervall, darin gilt
+//   netzfrei = max(0, Sigma wallbox - Sigma netzbezug),
+// verteilt auf die Stunden nach ihrem Wallbox-Anteil. Feiner geht es mit
+// den Daten nicht. Stunden nach der letzten Auslesung sind noch offen:
+// ihr Netzbezug ist unbekannt, sie fallen heraus wie Stunden ohne
+// Netzwert.
+// Erkennung je Monat: an Tagen mit Bezug zeigt ein solcher Zaehler nur in
+// sehr wenigen Stunden Bezug (Median <= LUT_GRID_COARSE_HOURS). Ein
+// stuendlich messender Zaehler hat Bezug in fast jeder Stunde, ausser
+// wenn PV oder Akku decken - und dann aendert die Intervallrechnung am
+// Ergebnis wenig.
+const LUT_GRID_COARSE_HOURS = 3;
+function lutarymCoarseMonths(bounds, tz, gridHours) {
+  const perDay = new Map();                 // "m|Tag" -> Stunden mit Bezug
+  for (const [ms, g] of gridHours) {
+    if (!(g > 0)) continue;
+    const m = lutarymMonthOf(bounds, ms);
+    if (m < 0) continue;
+    const key = m + '|' + lutarymWall(ms, tz).d;
+    perDay.set(key, (perDay.get(key) || 0) + 1);
+  }
+  const lists = Array.from({ length: 12 }, () => []);
+  for (const [key, n] of perDay) lists[+key.split('|')[0]].push(n);
+  return lists.map(l => {
+    if (l.length < 3) return false;
+    l.sort((a, c) => a - c);
+    return l[Math.floor((l.length - 1) / 2)] <= LUT_GRID_COARSE_HOURS;
+  });
+}
+function lutarymMarginalShare(bounds, tz, wbHours, gridHours) {
+  const coarse = lutarymCoarseMonths(bounds, tz, gridHours);
+  const free  = new Array(12).fill(0);
+  const total = new Array(12).fill(0);
+  const hours = [...new Set([...wbHours.keys(), ...gridHours.keys()])].sort((a, c) => a - c);
+  let seg = [], segW = 0, segG = 0;
+  const close = () => {
+    const ratio = segW > 0 ? Math.max(0, segW - segG) / segW : 0;
+    for (const [m, wb] of seg) { free[m] += wb * ratio; total[m] += wb; }
+    seg = []; segW = 0; segG = 0;
+  };
+  for (const ms of hours) {
+    const m = lutarymMonthOf(bounds, ms);
+    if (m < 0) continue;
+    const g = gridHours.get(ms);
+    if (g === undefined) continue;          // kein Netzwert: unbekannt
+    const wb = wbHours.get(ms);
+    const w = wb > 0 ? wb : 0;
+    const gi = Math.max(0, g);
+    if (!coarse[m]) {
+      if (seg.length) close();
+      if (w > 0) { free[m] += Math.max(0, w - gi); total[m] += w; }
+      continue;
+    }
+    if (w > 0) { seg.push([m, w]); segW += w; }
+    segG += gi;
+    if (gi > 0) close();                    // Auslesung: Intervall zu Ende
+  }
+  // offenes Intervall nach der letzten Auslesung bleibt draussen
+  return { free, total };
 }
 
 // ── Zwischenspeicher ──────────────────────────────────────────────────
@@ -2518,6 +2590,7 @@ class EnergyChartsByLutarym extends HTMLElement {
       // Stunden ohne Netzwert fallen heraus. Frueher zaehlten sie als
       // Netzbezug 0, also als vollstaendig netzfrei: jede Luecke im
       // Netzsensor hob die Ladeeffizienz an.
+      // Selten ausgelesene Netzzaehler (iMSys): siehe lutarymMarginalShare.
       const gridKind = this._entityIsPower(cfg.gridEntity) ? 'power' : 'energy';
       const totals = [];
       const series = await Promise.all(years.map(async (y, yi) => {
@@ -2525,21 +2598,11 @@ class EnergyChartsByLutarym extends HTMLElement {
           this._fetchHourly(cfg.entity, y, 'energy'),
           this._fetchHourly(cfg.gridEntity, y, gridKind, true),
         ]);
-        const b = lutarymMonthBounds(lutarymServerTz(this._hass), y);
-        const free  = new Array(12).fill(0);
-        const total = new Array(12).fill(0);
-        let freeYear = 0, totalYear = 0;
-        for (const [ms, wb] of wbHours) {
-          if (!(wb > 0)) continue;
-          const g = gridHours.get(ms);
-          if (g === undefined) continue;
-          const m = lutarymMonthOf(b, ms);
-          const f = Math.max(0, wb - Math.max(0, g));
-          free[m]  += f;
-          total[m] += wb;
-          freeYear  += f;
-          totalYear += wb;
-        }
+        const tz = lutarymServerTz(this._hass);
+        const b = lutarymMonthBounds(tz, y);
+        const { free, total } = lutarymMarginalShare(b, tz, wbHours, gridHours);
+        const freeYear  = free.reduce((s, v) => s + v, 0);
+        const totalYear = total.reduce((s, v) => s + v, 0);
         totals[yi] = { num: freeYear, den: totalYear };
         return total.map((tot, m) => tot > 0 ? Math.min(100, (free[m] / tot) * 100) : null);
       }));
