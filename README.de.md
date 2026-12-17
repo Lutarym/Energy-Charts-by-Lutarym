@@ -30,8 +30,8 @@ Vorjahres.
 
 Alle Kartentypen sind gleich groß: 5 Zeilen im Sections-Dashboard (312 px)
 und dieselbe Höhe im Masonry-Dashboard. Zieht man eine Karte im
-Sections-Dashboard größer oder kleiner, gilt ihre Zeilenzahl. In der
-Raum-Karte rollt die Raumliste, wenn sie nicht hineinpasst.
+Sections-Dashboard größer oder kleiner, gilt ihre Zeilenzahl. Keine Karte
+rollt.
 
 ## Kartentypen
 
@@ -211,8 +211,14 @@ eine konfiguriert ist.
 
 ![Stromverbrauch Räume](Image/RaumEnergie.png)
 
-Kein Balkendiagramm. Jahres-kWh je Raum mit dem prozentualen Anteil am
-Hausverbrauch. Konfiguration:
+Kein Balkendiagramm. Ein isometrischer Grundriss in 3D: Jeder Raum ist ein
+Block, dessen Höhe seinem Jahresverbrauch entspricht, mit einem weichen
+Lichtschein am Boden. Die Blöcke wachsen beim Laden nach oben, der größte
+Verbraucher steht hinten und verdeckt nichts. Rechts steht die Rangliste mit
+kWh; „Sonstige“ (Hausverbrauch minus Räume) steht nur dort. Fährt man über
+einen Block oder eine Zeile, wird der Raum hervorgehoben und zeigt kWh,
+Anteil und, falls eingerichtet, die Live-Leistung. Die Zeile unter dem Titel
+zeigt Jahressumme, Netzbezug und PV-Eigenverbrauch. Konfiguration:
 
 - `total_entity`: Gesamt- oder Netzbezugszähler (optional, z. B. OBIS 1.8.0).
   Leer lassen für eine reine Raumansicht (Anteil an der Raumsumme, ohne Zeile
@@ -224,13 +230,8 @@ Hausverbrauch. Konfiguration:
   den tatsächlichen Verbrauch einschließlich PV-Eigenverbrauch wieder.
 - `rooms`: bis zu 10 Räume, jeder mit frei wählbarem `name`, eigener Energie-
   `entity` und optionaler Live-`power_entity`.
-- `rooms_columns`: `1` (Standard), `2` oder `3`. Ordnet die Räume
-  nebeneinander statt untereinander an, was die Karte bei vielen Räumen
-  kompakt hält. Ist die Karte schmaler als etwa 220px je Spalte, fällt sie
-  von selbst auf weniger Spalten zurück.
-- Unter der Liste steht ein Gesamtbalken: alle Räume nebeneinander in einem
-  Streifen, jeder Raum in eigener Farbe, darunter die Zuordnung von Farbe zu
-  Raum. Er zeigt auf einen Blick, wie sich der Gesamtverbrauch aufteilt.
+- Die Räume bekommen feste Farben in der Reihenfolge ihres Verbrauchs. Bei
+  bis zu 6 Einträgen zeigt die Rangliste zusätzlich die Live-Leistung.
 
 #### Automatische Erkennung
 
@@ -442,7 +443,6 @@ heat_entity: sensor.heat_produced # Pflicht: erzeugte thermische Energie (kWh)
 
 # --- nur rooms ---
 total_entity: sensor.grid_import  # optional
-rooms_columns: 2                  # optional: 1 | 2 | 3
 pv_entity: sensor.pv_ertrag       # optional
 # feedin_entity: sensor.pv_feedin # optional (siehe Abschnitt rooms)
 rooms:

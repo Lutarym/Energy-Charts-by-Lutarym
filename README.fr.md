@@ -32,8 +32,7 @@ précédente.
 Tous les types de carte ont la même taille : 5 lignes dans le tableau de bord
 sections (312 px) et la même hauteur dans le tableau de bord masonry. Si vous
 redimensionnez une carte dans le tableau de bord sections, son nombre de
-lignes s'applique. Sur la carte des pièces, la liste défile quand elle ne
-tient pas.
+lignes s'applique. Aucune carte ne défile.
 
 ## Types de carte
 
@@ -221,8 +220,14 @@ aucune installation réelle, la carte affiche donc une courte invite
 
 ![Consommation par pièce](Image/RaumEnergie.png)
 
-Pas un graphique en barres. kWh annuels par pièce avec la part de chacune dans
-le total du logement. Configuration :
+Pas un graphique en barres. Un plan isométrique en 3D : chaque pièce est un
+bloc dont la hauteur correspond à sa consommation annuelle, avec un léger halo
+au sol. Les blocs s'élèvent au chargement, et le plus gros consommateur se
+trouve à l'arrière pour ne rien masquer. À droite, le classement avec les kWh ;
+« Autres » (total du logement moins les pièces) n'apparaît que là. Survoler un
+bloc ou une ligne met la pièce en avant et affiche kWh, part et, si elle est
+configurée, la puissance instantanée. La ligne sous le titre donne le total de
+l'année, le soutirage réseau et l'autoconsommation PV. Configuration :
 
 - `total_entity` : compteur général ou de soutirage réseau (facultatif,
   p. ex. OBIS 1.8.0). Laisser vide pour une vue limitée aux pièces (part du
@@ -234,14 +239,8 @@ le total du logement. Configuration :
   réel, autoconsommation PV comprise.
 - `rooms` : jusqu'à 10 pièces, chacune avec un `name` libre, sa propre
   `entity` d'énergie et une `power_entity` instantanée facultative.
-- `rooms_columns` : `1` (par défaut), `2` ou `3`. Dispose les pièces côte à
-  côte au lieu de les empiler, ce qui garde la carte compacte quand les
-  pièces sont nombreuses. Une carte plus étroite qu'environ 220px par
-  colonne revient d'elle-même à moins de colonnes.
-- Sous la liste se trouve une barre de répartition : toutes les pièces côte
-  à côte dans un seul ruban, chacune dans sa couleur, avec la légende
-  couleur-pièce en dessous. Elle montre d'un coup d'œil comment se répartit
-  la consommation totale.
+- Les pièces reçoivent des couleurs fixes dans l'ordre de leur consommation.
+  Jusqu'à 6 entrées, le classement affiche aussi la puissance instantanée.
 
 #### Détection automatique
 
@@ -459,7 +458,6 @@ heat_entity: sensor.heat_produced # requis : énergie thermique produite (kWh)
 
 # --- rooms uniquement ---
 total_entity: sensor.grid_import  # facultatif
-rooms_columns: 2                  # facultatif : 1 | 2 | 3
 pv_entity: sensor.pv_ertrag       # facultatif
 # feedin_entity: sensor.pv_feedin # facultatif (voir la section rooms)
 rooms:

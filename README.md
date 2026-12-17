@@ -28,8 +28,7 @@ year.
 
 All card types have the same size: 5 rows in the sections dashboard (312 px)
 and the same height in the masonry dashboard. If you resize a card in the
-sections dashboard, its row count applies. On the rooms card the room list
-scrolls when it does not fit.
+sections dashboard, its row count applies. No card scrolls.
 
 ## Card types
 
@@ -199,8 +198,13 @@ the card shows a short "select an entity" hint until one is configured.
 
 ![Room Energy Consumption](Image/RaumEnergie.png)
 
-Not a bar chart. Per-room yearly kWh with each room's percentage share of
-the house total. Configuration:
+Not a bar chart. An isometric floor plan in 3D: each room is a block whose
+height shows its yearly kWh, with a soft glow on the floor. The blocks rise
+when the values load, and the biggest consumer stands at the back so it hides
+nothing. To the right is the ranking with kWh; "Other" (house total minus the
+rooms) is only listed there. Hovering a block or a row highlights the room and
+shows kWh, share and, if set, the live power. The line under the title shows
+the year's total, grid import and PV self-use. Configuration:
 
 - `total_entity`: total energy / grid-import meter (optional, e.g. OBIS
   1.8.0). Leave empty for a rooms-only view (share of the rooms' sum, no
@@ -212,13 +216,8 @@ the house total. Configuration:
   PV self-consumption.
 - `rooms`: up to 10 rooms, each with a freely chosen `name`, its own energy
   `entity`, and an optional live `power_entity`.
-- `rooms_columns`: `1` (default), `2` or `3`. Lays the rooms out side by
-  side instead of below each other, which keeps the card compact when many
-  rooms are listed. A card narrower than roughly 220px per column falls
-  back to fewer columns on its own.
-- Below the list sits a share bar: all rooms next to each other in one
-  strip, each room in its own colour, with the colour-to-room key
-  underneath. It shows at a glance how total consumption splits up.
+- Rooms get fixed colours in order of consumption. With up to 6 entries the
+  ranking also shows the live power.
 
 #### Automatic detection
 
@@ -425,7 +424,6 @@ heat_entity: sensor.heat_produced # required: thermal energy produced (kWh)
 
 # --- rooms only ---
 total_entity: sensor.grid_import  # optional
-rooms_columns: 2                  # optional: 1 | 2 | 3
 pv_entity: sensor.pv_ertrag       # optional
 # feedin_entity: sensor.pv_feedin # optional (see rooms section)
 rooms:

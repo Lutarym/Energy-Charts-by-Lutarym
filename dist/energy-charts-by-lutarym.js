@@ -62,7 +62,7 @@
  * plus optional overrides can be chosen conveniently in the visual editor.
  */
 
-const CARD_VERSION = "2.13.4";
+const CARD_VERSION = "2.14.0";
 
 // ── Simple i18n helper (falls back to English) ─────────────────────────
 
@@ -73,6 +73,8 @@ const I18N = {
     rmTotalLabel: 'Total consumption {year}',
     rmRoomsSumLabel: 'Rooms total {year}',
     rmGridLabel: 'Grid import',
+    rmGridShort: 'Grid',
+    rmPvShort: 'PV',
     rmPvUsedLabel: 'PV self-used',
     rmOtherLabel: 'Other',
     rmWsError: 'WebSocket error: {msg}',
@@ -101,11 +103,6 @@ const I18N = {
     rmAutoListHidden: 'The manual list is inactive while automatic detection is on.',
     rmAutoMeters: '{count} meters',
     rmAutoNoAreas: 'Areas could not be read, so every meter is its own row.',
-    rmColumnsLabel: 'Columns',
-    rmColumnsHint: 'Lays the rooms out side by side. Narrow cards automatically fall back to fewer columns.',
-    rmColumns1: '1 column',
-    rmColumns2: '2 columns',
-    rmColumns3: '3 columns',
     ovWsError: 'WebSocket error: {msg}',
     ovLoadingData: 'Loading data',
     peakLabel: 'Peak',
@@ -234,6 +231,8 @@ const I18N = {
     rmTotalLabel: 'Gesamtverbrauch {year}',
     rmRoomsSumLabel: 'Summe Räume {year}',
     rmGridLabel: 'Netzbezug',
+    rmGridShort: 'Netz',
+    rmPvShort: 'PV',
     rmPvUsedLabel: 'PV-Eigenverbrauch',
     rmOtherLabel: 'Sonstige',
     rmWsError: 'WebSocket-Fehler: {msg}',
@@ -262,11 +261,6 @@ const I18N = {
     rmAutoListHidden: 'Die manuelle Liste ist inaktiv, solange die automatische Erkennung an ist.',
     rmAutoMeters: '{count} Zähler',
     rmAutoNoAreas: 'Die Bereiche waren nicht lesbar, deshalb ist jeder Zähler eine eigene Zeile.',
-    rmColumnsLabel: 'Spalten',
-    rmColumnsHint: 'Ordnet die Räume nebeneinander an. Schmale Karten fallen automatisch auf weniger Spalten zurück.',
-    rmColumns1: '1 Spalte',
-    rmColumns2: '2 Spalten',
-    rmColumns3: '3 Spalten',
     ovWsError: 'WebSocket-Fehler: {msg}',
     ovLoadingData: 'Lade Daten',
     peakLabel: 'Spitze',
@@ -395,6 +389,8 @@ const I18N = {
     rmTotalLabel: 'Consommation totale {year}',
     rmRoomsSumLabel: 'Total des pièces {year}',
     rmGridLabel: 'Soutirage réseau',
+    rmGridShort: 'Réseau',
+    rmPvShort: 'PV',
     rmPvUsedLabel: 'PV autoconsommé',
     rmOtherLabel: 'Autres',
     rmWsError: 'Erreur WebSocket : {msg}',
@@ -423,11 +419,6 @@ const I18N = {
     rmAutoListHidden: 'La liste manuelle est inactive tant que la détection automatique est active.',
     rmAutoMeters: '{count} compteurs',
     rmAutoNoAreas: 'Les zones n\'ont pas pu être lues, chaque compteur forme donc sa propre ligne.',
-    rmColumnsLabel: 'Colonnes',
-    rmColumnsHint: 'Dispose les pièces côte à côte. Les cartes étroites reviennent automatiquement à moins de colonnes.',
-    rmColumns1: '1 colonne',
-    rmColumns2: '2 colonnes',
-    rmColumns3: '3 colonnes',
     ovWsError: 'Erreur WebSocket : {msg}',
     ovLoadingData: 'Chargement des données',
     peakLabel: 'Pointe',
@@ -556,6 +547,8 @@ const I18N = {
     rmTotalLabel: '{year}年の総使用量',
     rmRoomsSumLabel: '{year}年の部屋合計',
     rmGridLabel: '系統からの購入電力',
+    rmGridShort: '系統',
+    rmPvShort: '太陽光',
     rmPvUsedLabel: '太陽光の自家消費',
     rmOtherLabel: 'その他',
     rmWsError: 'WebSocketエラー：{msg}',
@@ -584,11 +577,6 @@ const I18N = {
     rmAutoListHidden: '自動検出が有効な間、手動のリストは使われません。',
     rmAutoMeters: '計器 {count} 台',
     rmAutoNoAreas: 'エリアを読み取れなかったため、各計器がそれぞれ1行になります。',
-    rmColumnsLabel: '列数',
-    rmColumnsHint: '部屋を横に並べます。幅の狭いカードでは自動的に列数が減ります。',
-    rmColumns1: '1列',
-    rmColumns2: '2列',
-    rmColumns3: '3列',
     ovWsError: 'WebSocketエラー：{msg}',
     ovLoadingData: 'データを読み込み中',
     peakLabel: 'ピーク',
@@ -843,7 +831,6 @@ function lutarymWithAlpha(color, alphaHex) {
   return h.length === 9 ? h : h + alphaHex;
 }
 
-// Laesst nur Formen durch, die in CSS und SVG gefahrlos einsetzbar sind.
 // Schrift auf einer Akzentflaeche: dunkel auf hellen Farben (Gelb,
 // Limette), sonst weiss.
 function lutarymOnColor(c) {
@@ -853,6 +840,22 @@ function lutarymOnColor(c) {
   return (0.299 * r + 0.587 * g + 0.114 * b) > 0.68 ? '#1c1c1c' : '#fff';
 }
 
+// Hex-Farbe aufhellen (k > 0, Richtung Weiss) oder abdunkeln (k < 0).
+// Fuer die Seitenflaechen der 3D-Bloecke in der Raum-Karte.
+function lutarymShade(c, k) {
+  const h = lutarymNormHex(c);
+  if (!h) return c;
+  const m = v => Math.round(k >= 0 ? v + (255 - v) * k : v * (1 + k));
+  const [r, g, b] = [1, 3, 5].map(i => m(parseInt(h.slice(i, i + 2), 16)));
+  return `rgb(${r},${g},${b})`;
+}
+
+// Raumfarben der Raum-Karte, in Reihenfolge des Verbrauchs vergeben.
+const LUT_ROOM_COLORS = ['#10b981', '#3b82f6', '#f59e0b', '#a855f7', '#ef4444',
+  '#06b6d4', '#ec4899', '#84cc16', '#f97316', '#6366f1'];
+const LUT_ROOM_OTHER = '#6b6b75';
+
+// Laesst nur Formen durch, die in CSS und SVG gefahrlos einsetzbar sind.
 function lutarymSafeColor(c, fallback) {
   if (typeof c !== 'string') return fallback;
   const s = c.trim();
@@ -1808,7 +1811,6 @@ class EnergyChartsByLutarym extends HTMLElement {
         autoExclude,
         // Nebeneinander statt untereinander. Bei 1 bleibt das bisherige
         // einzeilige Layout, ab 2 rutscht der Balken unter den Namen.
-        roomsColumns: Math.min(3, Math.max(1, Math.round(lutarymNum(config.rooms_columns) || 1))),
         entity: config.total_entity || (roomsIn.length || roomsAuto ? '__rooms__' : ''), // notConfigured check
         rooms: roomsIn.map(r => ({ name: r.name || '', entity: r.entity || '', power_entity: r.power_entity || '' })),
         title: config.title, // Standardtitel erst beim Zeichnen, in der Sprache von HA
@@ -2398,18 +2400,6 @@ class EnergyChartsByLutarym extends HTMLElement {
       this._areaFailed = true;
       return null;
     }
-  }
-
-  // Gewuenschte Spaltenzahl, begrenzt durch die verfuegbare Breite. Unter
-  // etwa 220px je Spalte wird die Zeile unleserlich, deshalb faellt die
-  // Karte auf schmalen Dashboards von selbst auf weniger Spalten zurueck -
-  // dieselbe Abstufung wie bei der Temperaturlinie.
-  _roomColumns() {
-    const want = this._config?.roomsColumns || 1;
-    if (want <= 1) return 1;
-    const px = this._width || 0;
-    if (!px) return want;                 // Breite noch unbekannt
-    return Math.max(1, Math.min(want, Math.floor(px / 220)));
   }
 
   // Die tatsaechlich anzuzeigenden Raeume. Bei aktiver Automatik ersetzt
@@ -3130,6 +3120,11 @@ class EnergyChartsByLutarym extends HTMLElement {
       </ha-card>`;
   }
 
+  // Raum-Karte (seit 2.14.0): isometrisches "3D-Haus". Jeder Raum ist ein
+  // Block auf einem Grundriss, seine Hoehe entspricht dem Jahresverbrauch.
+  // Die Bloecke stehen nach Verbrauch sortiert von hinten nach vorn, damit
+  // kein grosser Block einen kleinen verdeckt. Rechts steht die Rangliste
+  // mit kWh; Anteil und Live-Leistung zeigt der Tooltip.
   _renderRooms() {
     this._roomsLastRender = Date.now();
     const hass = this._hass;
@@ -3137,210 +3132,201 @@ class EnergyChartsByLutarym extends HTMLElement {
     const data = this._roomsData;
     const year = lutarymWall(Date.now(), lutarymServerTz(hass)).y;
     const accent = lutarymSafeColor(cfg.color, '#03a9f4');
-    const cols = this._roomColumns();
-    // Senkrechte Trenner zwischen den Spalten. Das Raster fuellt zeilenweise,
-    // die zweite Spalte sind also die Elemente 2, 2+cols, 2+2*cols und so
-    // weiter.
-    const colSep = cols > 1
-      ? Array.from({ length: cols - 1 }, (_, i) =>
-          `.rm-rows > .rm-row:nth-child(${cols}n+${i + 2}) { border-left:1px solid var(--divider-color, rgba(128,128,128,.18)); padding-left:16px; }`
-        ).join('\n        ')
-      : '';
     const titleText = lutarymEsc(cfg.title ?? presetInfo(hass, cfg.card_type).title);
     const fmt = (v, a, b) => lutarymFmt(hass, v, a, b ?? a);
+    const px = this._width || 400;
+    const legW = px < 330 ? 118 : 150;
 
-    let totalStr = '…';
-    let rowsHtml = '';
-    let otherHtml = '';
-    let splitHtml = '';
-    let shareHtml = '';
-
-    // Segmentfarben des Gesamtbalkens. Der goldene Winkel verteilt die
-    // Farbtoene gleichmaessig ueber den Kreis, die wechselnde Helligkeit
-    // haelt zusaetzlich benachbarte Segmente auseinander - Farbe allein
-    // reicht nicht, wenn jemand Farben schlecht unterscheidet.
-    const segColor = (i) => {
-      const hue = Math.round((i * 137.508) % 360);
-      const sat = [64, 72, 50][i % 3];
-      const lig = [56, 43, 68][i % 3];
-      return `hsl(${hue}, ${sat}%, ${lig}%)`;
-    };
+    let sumHtml = '';
+    let items = null;         // [{ name, kwh, pct, watt, color, other }]
+    let message = '';
 
     const roomsCfg = this._effectiveRooms();
     if (!cfg.total_entity && !roomsCfg.length) {
-      rowsHtml = `<div class="rm-empty">${t(hass, 'notConfigured')}</div>`;
+      message = t(hass, 'notConfigured');
     } else if (data && data.error) {
-      totalStr = '!';
-      rowsHtml = `<div class="rm-empty">${lutarymEsc(data.error)}</div>`;
+      message = lutarymEsc(data.error);
     } else if (data) {
       const hasTotal = !!data.hasTotal && data.total !== null;
       const roomSum  = (data.rooms || []).reduce((a, r) => a + (r.kwh ?? 0), 0);
-      // Base for percentages: real total when given, else the sum of rooms.
       const base = hasTotal ? data.total : (roomSum > 0 ? roomSum : null);
-      // Big number: total when given, else the rooms' sum.
       const heroVal = hasTotal ? data.total : roomSum;
-      totalStr = (heroVal !== null && heroVal !== undefined) ? fmt(heroVal, 0, 1) : '–';
-      this._rmHeroLabel = hasTotal ? t(hass, 'rmTotalLabel', { year }) : t(hass, 'rmRoomsSumLabel', { year });
+      const heroLabel = hasTotal ? String(year) : t(hass, 'rmRoomsSumLabel', { year });
+      const dot = c => `<span class="dot" style="background:${c}"></span>`;
+      sumHtml = `<span>${dot(accent)}${heroLabel}: <strong>${fmt(heroVal, 0, 0)} kWh</strong></span>`;
       if (hasTotal && data.grid !== null && data.pvSelf !== null) {
-        splitHtml = `
-          <div class="rm-headcell"><div class="rm-totlabel">${t(hass, 'rmGridLabel')}</div><div class="rm-headval" style="color:var(--error-color, #c62828)">${fmt(data.grid, 0, 1)}<span class="rm-totunit">kWh</span></div></div>
-          <div class="rm-headcell"><div class="rm-totlabel">${t(hass, 'rmPvUsedLabel')}</div><div class="rm-headval" style="color:var(--success-color, #2e7d32)">${fmt(data.pvSelf, 0, 1)}<span class="rm-totunit">kWh</span></div></div>`;
+        // Kurze Bezeichnungen, damit die Zeile auf einer normalen Karte
+        // einzeilig bleibt; die langen stehen im Tooltip.
+        sumHtml += `<span title="${t(hass, 'rmGridLabel')}">${dot('var(--error-color, #ef4444)')}${t(hass, 'rmGridShort')} ${fmt(data.grid, 0, 0)}</span>`
+          + `<span title="${t(hass, 'rmPvUsedLabel')}">${dot('var(--success-color, #22c55e)')}${t(hass, 'rmPvShort')} ${fmt(data.pvSelf, 0, 0)}</span>`;
       }
-      // "Other" is only meaningful with a real total meter: total − listed rooms.
       const hasRooms = !!(data.rooms && data.rooms.length);
       const other = (hasTotal && hasRooms) ? Math.max(0, data.total - roomSum) : null;
-
-      // Die Balkenlaenge richtet sich nach dem groessten Eintrag, nicht nach
-      // dem Gesamtverbrauch. Sonst sind fast alle Balken gleich kurz und der
-      // Vergleich zwischen den Raeumen ist nicht mehr zu sehen.
-      const maxVal = Math.max(0, other ?? 0, ...(data.rooms || []).map(r => r.kwh ?? 0));
-      const bar = (v, muted) => {
-        const w = (maxVal > 0 && v !== null && v !== undefined) ? Math.min(100, (v / maxVal) * 100) : 0;
-        return `<div class="rm-bar${muted ? ' rm-otherbar' : ''}" style="width:${w}%${muted ? '' : `;background:${accent}`}"></div>`;
-      };
-
-      // Nach Jahresverbrauch sortieren, groesster zuerst; Raeume ohne
-      // Daten (null) stehen hinten.
-      const paired = (data.rooms || []).slice()
-        .sort((a, b) => (b.kwh ?? -1) - (a.kwh ?? -1));
-
-      rowsHtml = paired.map(room => {
-        // Ein Bereich kann mehrere Leistungssensoren haben; angezeigt wird
-        // ihre Summe.
-        let wattHtml = '';
-        let watt = null;
-        for (const pe of room.power_entities || []) {
-          const w = parseFloat(hass?.states?.[pe]?.state);
-          if (Number.isFinite(w)) watt = (watt ?? 0) + w;
-        }
-        if (watt !== null) {
-          wattHtml = `<span class="rm-watt">${fmt(watt, 0, 1)} W</span>`;
-        }
-        let kwhStr = '–', kwhUnit = '', pctStr = '', pct = 0;
-        if (room.kwh !== null) {
-          kwhStr = fmt(room.kwh, 0, 1);
-          kwhUnit = 'kWh';
-          if (base && base > 0) { pct = (room.kwh / base) * 100; pctStr = fmt(pct, 1) + ' %'; }
-        }
-        return `<div class="rm-row">
-          <div class="rm-line">
-            <span class="rm-name">${lutarymEsc(room.name)}</span>${wattHtml}
-            <span class="rm-sp"></span>
-            <span class="rm-kwh">${kwhStr}</span><span class="rm-unit">${kwhUnit}</span>
-            <span class="rm-pct">${pctStr}</span>
-          </div>
-          ${bar(room.kwh)}
-        </div>`;
-      }).join('');
-
-      let oKwh = '–', oUnit = '', oPct = '';
-      if (other !== null && data.total > 0) {
-        oKwh = fmt(other, 0, 1); oUnit = 'kWh'; oPct = fmt((other / data.total) * 100, 1) + ' %';
-      }
-      otherHtml = (hasTotal && hasRooms) ? `<div class="rm-row rm-other">
-        <div class="rm-line">
-          <span class="rm-name">${t(hass, 'rmOtherLabel')}</span>
-          <span class="rm-sp"></span>
-          <span class="rm-kwh">${oKwh}</span><span class="rm-unit">${oUnit}</span>
-          <span class="rm-pct">${oPct}</span>
-        </div>
-        ${bar(other, true)}
-      </div>` : '';
-
-      // Gesamtbalken: alle Anteile nebeneinander in einem Streifen, darunter
-      // die Zuordnung Farbe zu Raum. Die Prozentwerte stehen schon in den
-      // Zeilen, deshalb nur Punkt und Name.
-      const segs = [];
-      if (base && base > 0) {
-        paired.forEach((room, i) => {
-          if (room.kwh === null || room.kwh <= 0) return;
-          segs.push({ name: room.name, pct: (room.kwh / base) * 100, color: segColor(i) });
+      items = (data.rooms || []).slice()
+        .sort((a, b) => (b.kwh ?? -1) - (a.kwh ?? -1))
+        .map((room, i) => {
+          let watt = null;
+          for (const pe of room.power_entities || []) {
+            const w = parseFloat(hass?.states?.[pe]?.state);
+            if (Number.isFinite(w)) watt = (watt ?? 0) + w;
+          }
+          return {
+            name: room.name, kwh: room.kwh, watt,
+            pct: (room.kwh !== null && base > 0) ? room.kwh / base * 100 : null,
+            color: LUT_ROOM_COLORS[i % LUT_ROOM_COLORS.length],
+          };
         });
-      }
-      if (other !== null && other > 0 && data.total > 0) {
-        segs.push({ name: t(hass, 'rmOtherLabel'), pct: (other / data.total) * 100,
-                    color: 'var(--secondary-text-color)' });
-      }
-      if (segs.length) {
-        shareHtml = `<div class="rm-share">
-          <div class="rm-sharebar">${segs.map(s =>
-            `<div class="rm-seg" style="width:${s.pct}%;background:${s.color}" title="${lutarymEsc(s.name)} ${fmt(s.pct, 1)} %"></div>`
-          ).join('')}</div>
-          <div class="rm-legend">${segs.map(s =>
-            `<span class="rm-leg"><i style="background:${s.color}"></i>${lutarymEsc(s.name)}</span>`
-          ).join('')}</div>
-        </div>`;
+      if (other !== null) {
+        items.push({ name: t(hass, 'rmOtherLabel'), kwh: other, watt: null,
+          pct: data.total > 0 ? other / data.total * 100 : null, color: LUT_ROOM_OTHER, other: true });
       }
     } else {
-      rowsHtml = roomsCfg.map(r => `<div class="rm-row">
-          <div class="rm-line">
-            <span class="rm-name">${lutarymEsc(r.name)}</span>
-            <span class="rm-sp"></span>
-            <span class="rm-kwh">…</span>
-          </div>
-          <div class="rm-bar"></div>
-        </div>`).join('');
+      // Noch keine Daten: nur die Namen, ohne Bloecke.
+      sumHtml = `<span>…</span>`;
+      items = roomsCfg.map((r, i) => ({ name: r.name, kwh: null, pct: null, watt: null,
+        color: LUT_ROOM_COLORS[i % LUT_ROOM_COLORS.length] }));
+    }
+
+    // Animation nur, wenn sich die Werte geaendert haben. set hass
+    // zeichnet bei jeder Aenderung der Leistungssensoren neu; die Bloecke
+    // sollen dann nicht jedes Mal erneut aus dem Boden wachsen.
+    const animSig = items ? items.map(x => `${x.name}:${x.kwh === null ? '' : Math.round(x.kwh)}`).join('|') : '';
+    const animate = !!animSig && animSig !== this._rmAnimSig && items.some(x => x.kwh !== null);
+    if (animate) this._rmAnimSig = animSig;
+
+    const tipOf = x => {
+      let s = `${x.name}`;
+      if (x.kwh !== null && x.kwh !== undefined) s += ` · ${fmt(x.kwh, 0, 1)} kWh`;
+      if (x.pct !== null && x.pct !== undefined) s += ` · ${fmt(x.pct, 1)} %`;
+      if (x.watt !== null && x.watt !== undefined) s += ` · ${fmt(x.watt, 0, 1)} W`;
+      return lutarymEsc(s);
+    };
+    const showWatt = items && items.length <= 6 && items.some(x => x.watt !== null);
+    let bodyHtml;
+    if (message) {
+      bodyHtml = `<div class="rm-empty">${message}</div>`;
+    } else {
+      const svgW = Math.max(120, px - 36 - legW - 10);
+      const svgH = Math.max(120, this._cardHeight() - 32 - 58);
+      const legend = items.map((x, i) => `<div class="rm-lr${x.other ? ' rm-o' : ''}" data-i="${i}" data-tip="${tipOf(x)}">
+          <i style="background:${x.color};box-shadow:0 0 6px ${x.color}"></i><span class="rm-n">${lutarymEsc(x.name)}</span>`
+        + (showWatt ? `<span class="rm-w">${x.watt !== null ? fmt(x.watt, 0, 1) + ' W' : ''}</span>` : '')
+        + `<b>${x.kwh !== null && x.kwh !== undefined ? fmt(x.kwh, 0, 0) : (data ? '–' : '…')}</b></div>`).join('');
+      bodyHtml = `<div class="rm-iso">${this._rmIsoSvg(items, svgW, svgH, animate, tipOf)}</div>
+        <div class="rm-leg" style="width:${legW}px">${legend}</div>`;
     }
 
     this.shadowRoot.innerHTML = `
       <style>
         :host { display:block; width:100%; box-sizing:border-box; ${this._appearanceCSSVars()} }
-        /* Feste Hoehe wie alle Kartentypen. Kopf und Gesamtbalken bleiben
-           stehen, die Raumliste dazwischen rollt, wenn sie nicht passt. */
-        ha-card { width:100%; height:${this._cardHeight()}px; box-sizing:border-box; padding:16px 18px; display:flex; flex-direction:column; overflow:hidden; }
-        .rm-title, .rm-head, .rm-divider, .rm-share { flex:0 0 auto; }
-        .rm-scroll { flex:1 1 auto; min-height:0; overflow-y:auto; margin-right:-8px; padding-right:8px; scrollbar-width:thin; }
-        .rm-title { font-size:${cfg.titleFontSize}px; font-weight:600; letter-spacing:.03em; text-transform:uppercase; color:var(--secondary-text-color); margin-bottom:10px; }
-        .rm-totlabel { font-size:.78rem; color:var(--secondary-text-color); margin-bottom:2px; }
-        .rm-totval { font-size:1.45rem; font-weight:600; line-height:1.05; color:var(--primary-text-color); font-variant-numeric:tabular-nums; white-space:nowrap; }
-        .rm-totunit { font-size:.8rem; color:var(--secondary-text-color); margin-left:4px; }
-        .rm-divider { height:1px; background:var(--divider-color, rgba(128,128,128,.2)); margin:10px 0 4px; }
-        .rm-head { display:flex; gap:6px 16px; align-items:flex-end; flex-wrap:wrap; }
-        .rm-headcell { display:flex; flex-direction:column; }
-        .rm-headval { font-size:1.05rem; font-weight:600; color:var(--primary-text-color); font-variant-numeric:tabular-nums; line-height:1.05; white-space:nowrap; }
-        .rm-headval-main { font-size:1.45rem; }
-        /* Ein Raster ueber die Raumzeilen. Bei einer Spalte verhaelt es
-           sich wie die bisherige Liste. */
-        /* Eine Zeile je Raum: Name links, Zahlen rechts, der Balken als
-           duenne Linie darunter. Keine graue Balkenspur und keine
-           Zeilentrenner, das war der unruhige Teil. Getrennt werden nur
-           die Spalten. */
-        .rm-rows { display:grid; grid-template-columns:repeat(${cols}, minmax(0, 1fr)); column-gap:26px; }
-        .rm-row { display:flex; flex-direction:column; gap:5px; padding:7px 0; min-width:0; }
-        ${colSep}
-        .rm-line { display:flex; align-items:baseline; gap:6px; min-width:0; }
-        .rm-sp { flex:1 1 auto; }
-        .rm-name { font-size:.9rem; color:var(--primary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-        .rm-watt { font-size:.72rem; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; white-space:nowrap; }
-        .rm-kwh { font-size:.9rem; font-weight:600; color:var(--primary-text-color); font-variant-numeric:tabular-nums; white-space:nowrap; }
-        .rm-unit { font-size:.7rem; color:var(--secondary-text-color); }
-        .rm-pct { font-size:.78rem; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; white-space:nowrap; text-align:right; min-width:44px; }
-        .rm-bar { height:3px; border-radius:2px; background:${accent}; transition:width .4s ease; width:0%; }
-        .rm-otherbar { background:var(--secondary-text-color); opacity:.45; }
-        .rm-other { border-top:1px solid var(--divider-color, rgba(128,128,128,.2)); margin-top:6px; padding-top:9px; }
-        .rm-other .rm-name { font-style:italic; color:var(--secondary-text-color); }
+        ha-card { position:relative; width:100%; height:${this._cardHeight()}px; box-sizing:border-box; padding:16px 18px; display:flex; flex-direction:column; overflow:hidden; }
+        .rm-title { flex:0 0 auto; font-size:${cfg.titleFontSize}px; font-weight:600; letter-spacing:.03em; text-transform:uppercase; color:var(--secondary-text-color); }
+        .rm-sum { flex:0 0 auto; display:flex; flex-wrap:wrap; gap:2px 14px; margin:4px 0 6px; font-size:13px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; }
+        .rm-sum strong { color:var(--primary-text-color); font-weight:600; }
+        .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; }
+        .rm-body { flex:1 1 auto; min-height:0; display:flex; gap:10px; }
+        .rm-iso { flex:1 1 auto; min-width:0; min-height:0; display:flex; color:var(--primary-text-color); }
+        .rm-iso svg { width:100%; height:100%; overflow:visible; }
+        .rm-leg { flex:0 0 auto; display:flex; flex-direction:column; justify-content:center; gap:2px; min-width:0; }
+        .rm-lr { display:flex; align-items:center; gap:6px; font-size:12px; line-height:1.45; white-space:nowrap; color:var(--primary-text-color); min-width:0; cursor:default; }
+        .rm-lr i { flex:0 0 auto; width:8px; height:8px; border-radius:50%; }
+        .rm-n { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+        .rm-w { color:var(--secondary-text-color); font-size:11px; font-variant-numeric:tabular-nums; }
+        .rm-lr b { font-weight:600; font-variant-numeric:tabular-nums; }
+        .rm-o .rm-n { font-style:italic; color:var(--secondary-text-color); }
         .rm-empty { color:var(--secondary-text-color); font-size:.9rem; padding:8px 0; }
-        /* Gesamtbalken ganz unten: ein Streifen ueber die volle Breite,
-           je Raum ein Segment in eigener Farbe. */
-        .rm-share { margin-top:8px; padding-top:10px; border-top:1px solid var(--divider-color, rgba(128,128,128,.2)); }
-        .rm-sharebar { display:flex; height:12px; border-radius:6px; overflow:hidden; background:var(--divider-color, rgba(128,128,128,.2)); }
-        .rm-seg { height:100%; min-width:1px; }
-        .rm-legend { display:flex; flex-wrap:wrap; gap:5px 14px; margin-top:10px; }
-        .rm-leg { display:inline-flex; align-items:center; gap:5px; font-size:.72rem; color:var(--secondary-text-color); white-space:nowrap; }
-        .rm-leg i { width:8px; height:8px; border-radius:2px; flex:0 0 auto; }
+        [data-i] { transition:opacity .2s; }
+        .rm-dim [data-i]:not(.on) { opacity:.25; }
+        .rm-tip { position:absolute; z-index:3; pointer-events:none; opacity:0; transition:opacity .15s; white-space:nowrap; font-size:12px; padding:5px 9px; border-radius:8px; color:var(--primary-text-color); background:var(--card-background-color, var(--ha-card-background, #1c1c1e)); border:1px solid var(--divider-color, rgba(128,128,128,.3)); box-shadow:0 4px 14px rgba(0,0,0,.3); }
+        @keyframes rm-rise { from { transform:scaleY(0); } to { transform:scaleY(1); } }
+        .rm-anim .rm-blk { transform-box:fill-box; transform-origin:50% 100%; animation:rm-rise .8s cubic-bezier(.2,.8,.2,1) both; }
+        @media (prefers-reduced-motion: reduce) { .rm-anim .rm-blk { animation:none; } }
       </style>
       <ha-card>
         <div class="rm-title">${titleText}</div>
-        <div class="rm-head">
-          <div class="rm-headcell"><div class="rm-totlabel">${this._rmHeroLabel || t(hass, 'rmTotalLabel', { year })}</div>
-            <div class="rm-headval rm-headval-main"><span class="rm-totval">${totalStr}</span><span class="rm-totunit">kWh</span></div></div>
-          ${splitHtml}
-        </div>
-        <div class="rm-divider"></div>
-        <div class="rm-scroll"><div class="rm-rows">${rowsHtml}</div>
-        ${otherHtml}</div>
-        ${shareHtml}
+        <div class="rm-sum">${sumHtml}</div>
+        <div class="rm-body">${bodyHtml}</div>
+        <div class="rm-tip"></div>
       </ha-card>`;
+    this._rmBindHover();
+  }
+
+  // Hervorheben beim Ueberfahren: Block und Legendenzeile eines Raums
+  // bleiben hell, alles andere wird gedimmt; der Tooltip folgt der Maus.
+  _rmBindHover() {
+    const card = this.shadowRoot.querySelector('ha-card');
+    const tip = this.shadowRoot.querySelector('.rm-tip');
+    if (!card || !tip) return;
+    const off = () => { card.classList.remove('rm-dim'); tip.style.opacity = '0'; };
+    card.addEventListener('mouseover', e => {
+      const el = e.target.closest?.('[data-i]');
+      if (!el) { off(); return; }
+      const i = el.dataset.i;
+      card.classList.add('rm-dim');
+      card.querySelectorAll('[data-i]').forEach(q => q.classList.toggle('on', q.dataset.i === i));
+      const src = card.querySelector(`.rm-lr[data-i="${i}"]`);
+      tip.textContent = src ? src.dataset.tip : '';
+      tip.style.opacity = '1';
+    });
+    card.addEventListener('mousemove', e => {
+      const b = card.getBoundingClientRect();
+      let x = e.clientX - b.left + 12;
+      x = Math.max(6, Math.min(x, b.width - tip.offsetWidth - 6));
+      tip.style.left = x + 'px';
+      tip.style.top = Math.max(4, e.clientY - b.top - 34) + 'px';
+    });
+    card.addEventListener('mouseleave', off);
+  }
+
+  // Zeichnet den isometrischen Grundriss. "Sonstige" bekommt keinen Block,
+  // es ist kein Raum, und als groesster Posten wuerde er alles andere
+  // verdecken; er steht nur in der Legende.
+  _rmIsoSvg(items, W, H, animate, tipOf) {
+    const blocks = items.map((x, idx) => ({ ...x, idx })).filter(x => !x.other && x.kwh !== null && x.kwh !== undefined);
+    const m = Math.max(1, blocks.length);
+    const cols = m <= 1 ? 1 : m <= 4 ? 2 : m <= 9 ? 3 : 4;
+    const rows = Math.max(1, Math.ceil(m / cols));
+    const hf = 2.6;                         // hoechster Block in Kachelgroessen
+    const span = cols + rows;
+    const s = Math.min(46, (W - 8) / (span * 0.866), (H - 8) / (span * 0.5 + hf));
+    const cx = 0.866 * s, cy = 0.5 * s;
+    const max = Math.max(...blocks.map(b => b.kwh), 0);
+    const cells = [];
+    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) cells.push([i, j]);
+    cells.sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]) || a[0] - b[0]);
+    blocks.forEach((b, k) => {
+      b.i = cells[k][0]; b.j = cells[k][1];
+      b.h = s * (0.18 + (hf - 0.18) * (max > 0 ? Math.max(0, b.kwh) / max : 0));
+    });
+    const P = (i, j, h) => [(i - j) * cx, (i + j) * cy - h];
+    let minX = Infinity, maxX = -Infinity, maxY = -Infinity, minY = Infinity;
+    const pad = 0.25;
+    [[-pad, -pad], [cols + pad, -pad], [-pad, rows + pad], [cols + pad, rows + pad]].forEach(([a, c]) => {
+      const [x, y] = P(a, c, 0);
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); minY = Math.min(minY, y);
+    });
+    blocks.forEach(b => { const [, y] = P(b.i, b.j, b.h); minY = Math.min(minY, y); });
+    const ox = W / 2 - (minX + maxX) / 2;
+    const oy = (H - (maxY + minY)) / 2;
+    const Q = (i, j, h) => { const [x, y] = P(i, j, h); return `${(x + ox).toFixed(1)},${(y + oy).toFixed(1)}`; };
+    const id = 'rm' + Math.random().toString(36).slice(2, 7);
+    let defs = `<filter id="${id}g" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>`;
+    let out = `<polygon points="${Q(-pad, -pad, 0)} ${Q(cols + pad, -pad, 0)} ${Q(cols + pad, rows + pad, 0)} ${Q(-pad, rows + pad, 0)}" fill="currentColor" fill-opacity=".035" stroke="currentColor" stroke-opacity=".14"/>`;
+    for (let i = 0; i <= cols; i++) out += `<polyline points="${Q(i, 0, 0)} ${Q(i, rows, 0)}" fill="none" stroke="currentColor" stroke-opacity=".08"/>`;
+    for (let j = 0; j <= rows; j++) out += `<polyline points="${Q(0, j, 0)} ${Q(cols, j, 0)}" fill="none" stroke="currentColor" stroke-opacity=".08"/>`;
+    blocks.slice().sort((a, b) => (a.i + a.j) - (b.i + b.j) || a.i - b.i).forEach((b, n) => {
+      const a0 = b.i + 0.12, a1 = b.i + 0.88, c0 = b.j + 0.12, c1 = b.j + 0.88, h = b.h;
+      defs += `<linearGradient id="${id}L${b.idx}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${b.color}"/><stop offset="1" stop-color="${lutarymShade(b.color, -0.55)}"/></linearGradient>`
+        + `<linearGradient id="${id}R${b.idx}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${lutarymShade(b.color, -0.3)}"/><stop offset="1" stop-color="${lutarymShade(b.color, -0.75)}"/></linearGradient>`;
+      out += `<g data-i="${b.idx}"><title>${tipOf(b)}</title>`
+        + `<polygon points="${Q(a0, c1, 0)} ${Q(a1, c1, 0)} ${Q(a1, c0, 0)}" fill="${b.color}" opacity=".35" filter="url(#${id}g)"/>`
+        + `<g class="rm-blk" style="animation-delay:${(n * 0.07).toFixed(2)}s">`
+        + `<polygon points="${Q(a0, c1, 0)} ${Q(a1, c1, 0)} ${Q(a1, c1, h)} ${Q(a0, c1, h)}" fill="url(#${id}L${b.idx})"/>`
+        + `<polygon points="${Q(a1, c1, 0)} ${Q(a1, c0, 0)} ${Q(a1, c0, h)} ${Q(a1, c1, h)}" fill="url(#${id}R${b.idx})"/>`
+        + `<polygon points="${Q(a0, c0, h)} ${Q(a1, c0, h)} ${Q(a1, c1, h)} ${Q(a0, c1, h)}" fill="${lutarymShade(b.color, 0.3)}" stroke="${lutarymShade(b.color, 0.6)}" stroke-width=".8"/>`
+        + `</g></g>`;
+    });
+    return `<svg class="${animate ? 'rm-anim' : ''}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax meet" role="img"><defs>${defs}</defs>${out}</svg>`;
   }
 
   _buildChart(currentMonth) {
@@ -4278,18 +4264,6 @@ class EnergyChartsByLutarymEditor extends HTMLElement {
     // Title
     form.appendChild(this._row(
       t(hass, 'editorTitle'), null, { text: {} }, 'title', cfg.title,
-    ));
-
-    // Spaltenzahl: betrifft die Darstellung, deshalb vor der Frage,
-    // woher die Raeume kommen.
-    form.appendChild(this._row(
-      t(hass, 'rmColumnsLabel'), t(hass, 'rmColumnsHint'),
-      { select: { mode: 'dropdown', options: [
-        { value: '1', label: t(hass, 'rmColumns1') },
-        { value: '2', label: t(hass, 'rmColumns2') },
-        { value: '3', label: t(hass, 'rmColumns3') },
-      ] } },
-      'rooms_columns', String(cfg.rooms_columns ?? 1),
     ));
 
     // ── Automatische Erkennung ──
