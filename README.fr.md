@@ -2,16 +2,14 @@
 
 [English](README.md) · [Deutsch](README.de.md) · **Français** · [日本語](README.ja.md)
 
-Version 2.12.0 · [Changelog](CHANGELOG.md)
+Version 2.13.0 · [Changelog](CHANGELOG.md)
 
 Carte Lovelace personnalisée pour Home Assistant. Une seule carte dont le
 comportement se choisit avec `card_type` dans un formulaire de configuration
 graphique. La plupart des types tracent des graphiques mensuels en barres
 (année en cours contre jusqu'à 3 années précédentes), quelques-uns affichent
-un rapport calculé (efficacité, autoconsommation, COP), et trois présentent
-plutôt un résumé chiffré (aperçu électricité et aperçu injection, chacun avec
-des barres mensuelles face à l'année précédente, et énergie par pièce) ; la
-cartes période de facturation affichent l'index au début et à la fin du
+un rapport calculé (efficacité, autoconsommation, COP), un affiche l'énergie
+par pièce ; les cartes période de facturation affichent l'index au début et à la fin du
 contrat, pour le soutirage et pour l'injection. La
 carte et son éditeur parlent quatre langues : anglais, allemand, français et
 japonais. Ils suivent automatiquement `hass.language` ; tout autre réglage de
@@ -19,20 +17,26 @@ langue revient à l'anglais.
 
 ## Apparence des cartes graphiques
 
-Depuis la 2.12.0, les cartes graphiques reprennent le style de la carte
-période de facturation : titre en majuscules, deux tuiles en haut (l'année
-en cours avec un badge « en cours » et son écart avec l'année précédente,
-l'année précédente en pointillés) et en dessous l'année sous forme de surface
-lissée avec une ligne. Les années précédentes sont des lignes pointillées, le
-mois en cours a un point avec une étiquette. Pour les sommes (kWh), l'écart
-se mesure sur la même période de l'année précédente, et une barre en bas
-montre où en est l'année en cours par rapport à toute l'année précédente.
-Vert signifie mieux, rouge moins bien (pour la consommation, moins est
-mieux ; la batterie reste sans couleur).
+Depuis la 2.12, les cartes graphiques reprennent le style de la carte
+période de facturation : titre en majuscules, une ligne compacte avec la
+valeur annuelle de chaque année affichée (l'année en cours en gras avec son
+écart avec l'année précédente, en vert si mieux, en rouge si moins bien ;
+pour la consommation, moins est mieux, la batterie reste sans couleur) et en
+dessous l'année sous forme de surface lissée avec une ligne. Les années
+précédentes sont des lignes pointillées ; seul le mois en cours porte une
+étiquette, les autres valeurs se lisent sur les axes ou dans l'infobulle.
+Pour les sommes (kWh), l'écart se mesure sur la même période de l'année
+précédente.
+
+Tous les types de carte ont la même taille : 5 lignes dans le tableau de bord
+sections (312 px) et la même hauteur dans le tableau de bord masonry. Si vous
+redimensionnez une carte dans le tableau de bord sections, son nombre de
+lignes s'applique. Sur la carte des pièces, la liste défile quand elle ne
+tient pas.
 
 ## Types de carte
 
-Il existe 16 préréglages `card_type`. Chaque capture ci-dessous montre le
+Il existe 14 préréglages `card_type`. Chaque capture ci-dessous montre le
 préréglage avec sa mise en forme par défaut ; couleur, titre et entité se
 redéfinissent dans l'éditeur.
 
@@ -210,92 +214,6 @@ Injection mensuelle sur le réseau en kWh (somme du mois). Ce préréglage n'a
 **aucune entité par défaut** : un nom de capteur deviné ne correspondrait à
 aucune installation réelle, la carte affiche donc une courte invite
 « sélectionner une entité » tant qu'aucune n'est configurée.
-
-### overview : Aperçu électricité
-
-Un aperçu du coût et de la consommation d'électricité de l'année en cours :
-
-- en haut le coût à ce jour et, à côté, l'écart en pourcentage avec la même
-  période de l'année précédente (rouge plus cher, vert moins cher),
-- en dessous le coût par mois en barres, l'année précédente en gris à côté
-  et la mensualité en ligne pointillée,
-- avec une mensualité, le bloc mensualités : mensualité par mois et par an,
-  montant payé à ce jour, coût cumulé à ce jour et, par différence, le reste
-  à payer ou le trop-perçu,
-- en bas la consommation en kWh avec le pourcentage par rapport à la même
-  période de l'année précédente, et la consommation de toute l'année
-  précédente.
-
-Survoler ou toucher un mois affiche son coût pour les deux années.
-Configuration :
-
-- `energy_entity` : capteur d'énergie (kWh). **Requis.**
-- `price_per_kwh` : prix du kWh en EUR (p. ex. `0.32` pour 32 ct/kWh).
-  **Requis.**
-- `base_fee_yearly` ou `base_fee_monthly` : abonnement (l'un des deux).
-- `base_fee_mode` : `accrued` (par défaut, au prorata de la partie écoulée de
-  l'année) ou `full` (le montant entier). S'applique au coût en haut ; les
-  barres mensuelles, la comparaison des coûts et celle des mensualités
-  comptent toujours l'abonnement au prorata.
-- `monthly_payment` : la mensualité que vous payez à votre fournisseur.
-  Sans elle, la ligne et le bloc des mensualités ne sont pas affichés.
-- `billing_start_month` : mois où commence votre année de facturation, `1` à
-  `12` (par défaut `1`, janvier). Ne concerne que la comparaison des
-  mensualités.
-- `previous_price_per_kwh` : prix du kWh de l'année précédente pour la
-  comparaison des coûts. Vide : prix actuel.
-- `previous_base_fee_yearly` ou `previous_base_fee_monthly` : abonnement de
-  l'année précédente pour la comparaison des coûts. Vide : abonnement actuel.
-- `currency` : `EUR` par défaut.
-- `previous_year_kwh` : valeur manuelle facultative pour l'année précédente.
-  Normalement calculée automatiquement à partir des statistiques (1er janvier
-  au 31 décembre précédent) ; la renseigner désactive les comparaisons en
-  pourcentage.
-
-**Comparaison des mensualités.** Elles sont comptées par mois entamé depuis
-le début de l'année de facturation : avec un début en janvier, il y en a 11
-le 25 novembre. Le coût cumulé est la consommation depuis le début de
-l'année de facturation au prix actuel, plus l'abonnement au prorata. Si le
-coût cumulé dépasse le montant payé, la carte affiche le reste à payer,
-sinon le trop-perçu. Si l'année de facturation ne commence pas en janvier,
-la carte indique son début.
-
-**Comparaison avec l'année précédente.** Les deux pourcentages portent sur
-la **même période** de l'année précédente, et non sur l'année précédente
-complète, et sur des jours complets : du 1er janvier à hier contre du 1er
-janvier à la même date il y a un an. La journée en cours vient à peine de
-commencer et serait sinon comparée à une journée entière. Si le compteur n'a
-démarré qu'en cours d'année précédente, les deux périodes commencent à ce
-jour du calendrier, pour qu'un compteur neuf n'affiche pas une hausse qui
-n'a pas eu lieu. Une comparaison à l'année complète serait dictée par le
-calendrier : en septembre elle afficherait toujours une forte baisse, quelle
-que soit l'évolution réelle de la consommation. En euros, la carte valorise
-l'année précédente avec le prix et l'abonnement de l'année précédente s'ils
-sont indiqués, sinon avec les valeurs actuelles ; le pourcentage en euros est
-alors proche de celui en kWh.
-
-### overview_feedin : Aperçu injection
-
-Le même aperçu pour le sens de l'injection : même requête, même calcul et
-même comparaison avec l'année précédente que `overview`, appliqués au
-compteur d'injection. Le coût devient une recette, le tarif de rachat
-multiplié par les kWh injectés depuis le début de l'année, avec le
-pourcentage par rapport à la même période de l'année précédente. Les barres
-montrent la recette par mois, la ligne pointillée le versement mensuel : la
-rémunération à ce jour divisée par 12. Davantage d'injection est ici le
-meilleur résultat : une hausse s'affiche donc en vert et une baisse en
-rouge. La rémunération de l'injection n'a ni abonnement ni mensualité, ces
-champs ne sont donc pas proposés. Configuration :
-
-- `energy_entity` : compteur d'injection (kWh). **Requis.**
-- `price_per_kwh` : tarif de rachat du kWh en EUR (p. ex. `0.082` pour
-  8,2 ct/kWh). **Requis.**
-- `previous_price_per_kwh` : tarif de rachat de l'année précédente pour la
-  comparaison des recettes. Vide : tarif actuel.
-- `currency` : `EUR` par défaut.
-- `previous_year_kwh` : valeur manuelle facultative pour l'injection de
-  l'année précédente ; la renseigner désactive les comparaisons en
-  pourcentage.
 
 ### rooms : Consommation par pièce
 
@@ -504,9 +422,9 @@ votre profil Home Assistant.
 
 ```yaml
 type: custom:energy-charts-by-lutarym
-card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | overview | overview_feedin | rooms | billing | billing_feedin
+card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | rooms | billing | billing_feedin
 years_back: 2             # facultatif : 0 | 1 | 2 | 3 années précédentes en plus (défaut : 1) ; préréglages en barres uniquement
-show_values: true         # facultatif : étiquette du mois en cours et petites valeurs aux autres mois, défaut : true
+show_values: true         # facultatif : étiquette de valeur du mois en cours, défaut : true
 show_legend: false        # facultatif : petits repères d'année dans le graphique, défaut : false
 y_max: null               # facultatif : valeur haute fixe de l'axe Y (laisser vide pour automatique)
 y_headroom: 20            # facultatif : espace supplémentaire en % au-dessus de la barre la plus haute en mode automatique (défaut : 20)
@@ -538,25 +456,6 @@ heat_entity: sensor.heat_produced # requis : énergie thermique produite (kWh)
 # ou prendre le COP directement de la pompe à chaleur :
 # cop_source: entity              # calculated (par défaut) | entity
 # cop_entity: sensor.wp_cop       # requis avec cop_source: entity
-
-# --- overview uniquement ---
-energy_entity: sensor.stromverbrauch # requis
-price_per_kwh: 0.32       # requis (EUR par kWh)
-base_fee_yearly: 120      # ou base_fee_monthly: 10
-base_fee_mode: accrued    # accrued (au prorata) | full
-monthly_payment: 175      # facultatif : mensualité au fournisseur
-billing_start_month: 3    # facultatif : début de l'année de facturation (1 à 12)
-previous_price_per_kwh: 0.30   # facultatif : prix de l'année précédente
-previous_base_fee_monthly: 10  # facultatif : abonnement de l'année précédente
-currency: EUR
-previous_year_kwh: 4200   # valeur manuelle facultative
-
-# --- overview_feedin uniquement ---
-energy_entity: sensor.einspeisung # requis : compteur d'injection (kWh)
-price_per_kwh: 0.082      # requis (tarif de rachat, EUR par kWh)
-previous_price_per_kwh: 0.08   # facultatif : tarif de l'année précédente
-currency: EUR
-previous_year_kwh: 3900   # valeur manuelle facultative
 
 # --- rooms uniquement ---
 total_entity: sensor.grid_import  # facultatif
@@ -600,8 +499,6 @@ akku ; les traits de pointe du préréglage pv affichent aussi leur valeur).
 | klima | sensor.klimaanlage | Climatisation | `#06b6d4` | *(aucune)* |
 | akku | sensor.akku_ladezustand | État de charge batterie | `#8b5cf6` | *(aucune)* |
 | einspeisung | *(aucune)* | Injection réseau PV | `#ec4899` | *(aucune)* |
-| overview | *(aucune)* | Aperçu électricité | `#0ea5e9` | `energy_entity`, `price_per_kwh` |
-| overview_feedin | *(aucune)* | Aperçu injection | `#ec4899` | `energy_entity`, `price_per_kwh` |
 | rooms | *(aucune)* | Consommation par pièce | `#10b981` | liste `rooms` |
 | billing | *(aucune)* | Période de facturation | `#f97316` | `contract_start` |
 | billing_feedin | *(aucune)* | Période de facturation injection | `#ec4899` | `contract_start` |

@@ -2,14 +2,14 @@
  * energy-charts-by-lutarym.js
  * Lovelace Custom Card — combined monthly charts (area/line since 2.12.0)
  * Covers: self-sufficiency, power consumption, PV yield, wallbox, heat pump, air conditioning,
- * battery, feed-in, self-consumption, charging efficiency, COP, electricity overview, rooms,
+ * battery, feed-in, self-consumption, charging efficiency, COP, rooms,
  * billing period (meter reading at contract start and end)
  * Current year + previous year(s) as comparison bars
  *
  * YAML:
  *   type: custom:energy-charts-by-lutarym
  *   card_type: energy      # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop |
- *                          # wp | klima | akku | einspeisung | overview | overview_feedin | rooms | billing |
+ *                          # wp | klima | akku | einspeisung | rooms | billing |
  *                          # billing_feedin
  *   contract_start: 2026-03-01 # only for "billing": reading date at contract start. The card moves
  *                          # on to the next contract year by itself; the period ends the day before the
@@ -31,7 +31,7 @@
  *   title_font_size: 14    # optional, title font size in px (default: 14)
  *   label_font_size: 10    # optional, chart label font size in px (default: automatic)
  *   years_back: 1           # optional: 0 | 1 | 2 | 3 — additional previous years, 0 = current year only (default: 1)
- *   show_values: true       # optional — value label of the current month and small values at the other months, default: true
+ *   show_values: true       # optional — value label at the current month, default: true
  *   stat_mode: mean         # optional, only for presets with a range option (currently "akku"): mean | minmax
  *                            # "minmax" keeps the bar itself anchored at 0 (height = monthly mean, same as
  *                            # every other card type) and overlays the monthly min/max as a whisker (a
@@ -64,7 +64,7 @@
  * plus optional overrides can be chosen conveniently in the visual editor.
  */
 
-const CARD_VERSION = "2.12.0";
+const CARD_VERSION = "2.13.0";
 
 // ── Simple i18n helper (falls back to English) ─────────────────────────
 
@@ -108,55 +108,14 @@ const I18N = {
     rmColumns1: '1 column',
     rmColumns2: '2 columns',
     rmColumns3: '3 columns',
-    ovNoStatsYet: 'No statistics data available yet.',
     ovWsError: 'WebSocket error: {msg}',
     ovLoadingData: 'Loading data',
-    ovCostLabel: 'Electricity cost {year} so far',
-    ovConsumptionLabel: 'Consumption {year}',
-    ofRevenueLabel: 'Feed-in revenue {year} so far',
-    ofFeedinLabel: 'Feed-in {year}',
-    ofPartialYearNote: 'Sensor not present since Jan 1st, feed-in since installation.',
-    editorFeedinMeter: 'Feed-in meter (kWh, required)',
-    editorFeedinPrice: 'Feed-in tariff per kWh in EUR (required)',
-    editorFeedinPriceHint: 'e.g. 0.082 for 8.2 ct/kWh (EUR per kWh).',
-    ovPartialYearNote: 'Sensor not present since Jan 1st, consumption since installation.',
-    ovPreviousYearLabel: 'Previous year {year} (full)',
     peakLabel: 'Peak',
-    ovVsPrevPeriod: 'vs. same period last year',
-    ovLegendPayment: 'Payment {amount}',
-    ofLegendMonthly: 'Monthly payment {amount}',
-    ovPaymentHead: 'Payment {amount} per month',
-    ovPaymentYear: '{amount} per year',
-    ovBillingFrom: 'Billing year from {month}',
-    ovPaidOne: 'Paid (1 month)',
-    ovPaidMany: 'Paid ({n} months)',
-    ovAccrued: 'Accrued',
-    ovBalanceDue: 'Due so far',
-    ovBalanceCredit: 'Credit so far',
-    editorMonthlyPayment: 'Monthly payment to supplier (optional)',
-    editorMonthlyPaymentHint: 'What you pay your electricity supplier each month. The card works out the yearly amount and compares what you paid with what has accrued.',
-    phMonthlyPayment: 'e.g. 175',
-    editorBillingStart: 'Billing year starts in',
-    editorBillingStartHint: 'Payments are counted from the start of this month. Only affects the payment comparison.',
-    editorPrevPrice: 'Previous year price per kWh (optional)',
-    editorPrevPriceHint: 'For the cost comparison with last year. Empty means the current price.',
-    editorPrevBaseFeeYearly: 'Previous year base fee, yearly',
-    editorPrevBaseFeeMonthly: 'Previous year base fee, monthly (alternative)',
-    editorPrevFeedinPrice: 'Previous year feed-in tariff per kWh (optional)',
-    editorPrevFeedinPriceHint: 'For the revenue comparison with last year. Empty means the current tariff.',
-    editorEnergyEntity: 'Electricity meter (kWh, required)',
-    editorPrice: 'Price per kWh in EUR (required)',
-    editorPriceHint: 'e.g. 0.32 for 32 ct/kWh (EUR per kWh).',
     editorBaseFeeYearly: 'Yearly base fee',
     phBaseFeeYearly: 'e.g. 150',
     phBaseFeeMonthly: 'e.g. 12.50',
     editorBaseFeeMonthly: 'Monthly base fee (alternative)',
-    editorBaseFeeMode: 'Base fee mode',
-    ovModeAccrued: 'Prorated by day',
-    ovModeFull: 'Full yearly fee',
     editorCurrency: 'Currency',
-    editorPreviousYear: 'Manual previous-year value (kWh)',
-    editorPreviousYearHint: 'Auto-calculated from statistics (previous Jan 1 to Dec 31). Leave empty for automatic; a manual value disables the same-period comparison.',
     editorEntity: 'Entity',
     editorEntityHint: 'Optional. Default for "{preset}": {entity}',
     editorEntityRequiredHint: 'Required. No default entity, please select one for your setup',
@@ -173,7 +132,7 @@ const I18N = {
     yearsBack2: '2 years back (3 years total)',
     yearsBack3: '3 years back (4 years total)',
     editorShowValues: 'Show values in chart',
-    editorShowValuesHint: 'Label of the current month and small values at the other months',
+    editorShowValuesHint: 'Value label at the current month; other values via the axes and the tooltip',
     editorShowLegend: 'Legend inside chart',
     editorShowLegendHint: 'Small year swatches in the chart. Off by default, the summary line above already shows them',
     editorYMax: 'Axis maximum',
@@ -198,11 +157,8 @@ const I18N = {
     editorDistanceEntity: 'Distance driven entity',
     editorDistanceEntityHint: 'Optional. Odometer or trip sensor, shows a line for km driven per month',
     editorGridEntity: 'Grid entity (power W/kW or energy kWh)',
-    editorGridEntityHint: 'Required. Grid draw; power is integrated to kWh per hour. Efficiency = grid-free share of the charging, worked out hour by hour.',
     editorFeedinEntity: 'Grid feed-in entity (kWh)',
-    editorFeedinEntityHint: 'Required. PV energy exported to the grid. Self-consumption = (PV − feed-in) ÷ PV × 100',
     editorHeatEntity: 'Heat produced entity (kWh)',
-    editorHeatEntityHint: 'Required. Thermal energy produced. COP = heat ÷ electricity',
     editorCopSource: 'COP source',
     copSourceCalc: 'Calculate from heat and electricity',
     copSourceEntity: 'COP entity of the heat pump',
@@ -235,7 +191,6 @@ const I18N = {
     blPending: 'pending',
     blConsumedSoFar: 'Consumption so far',
     blConsumed: 'Consumption',
-    blProjected: 'Projection',
     blRemaining: 'Remaining',
     blCostExpected: 'Expected cost',
     blFcPrev: 'Forecast: the remaining days as in the same period of the previous year',
@@ -278,19 +233,10 @@ const I18N = {
     notConfiguredRatio: 'Also select "{field}" in the card editor to get started.',
     error: 'Error: {msg}',
     unknownError: 'Unknown error',
-    chSum: 'Total {y}',
-    chAvg: 'Ø {y}',
-    chLive: 'running',
-    chPrev: 'prev. year',
     chVsPeriod: 'vs. last year',
     chVsPeriodTip: 'Compared with the same period of the previous year',
     chVsYear: 'vs. {y}',
-    chFullYear: 'full year',
-    chCompare: '{y} · compared with {p}',
-    chYear: 'Year {y}',
-    chOfPrev: '{pct} % of {y}',
     chPts: 'pts',
-    chRange: 'Min {min} · Max {max}',
     unitKwp: 'kWp',
   },
   de: {
@@ -332,55 +278,14 @@ const I18N = {
     rmColumns1: '1 Spalte',
     rmColumns2: '2 Spalten',
     rmColumns3: '3 Spalten',
-    ovNoStatsYet: 'Noch keine Statistikdaten vorhanden.',
     ovWsError: 'WebSocket-Fehler: {msg}',
     ovLoadingData: 'Lade Daten',
-    ovCostLabel: 'Stromkosten {year} bisher',
-    ovConsumptionLabel: 'Verbrauch {year}',
-    ofRevenueLabel: 'Einspeisevergütung {year} bisher',
-    ofFeedinLabel: 'Einspeisung {year}',
-    ofPartialYearNote: 'Sensor nicht seit 1.1. vorhanden, Einspeisung ab Einbau.',
-    editorFeedinMeter: 'Einspeisezähler (kWh, Pflicht)',
-    editorFeedinPrice: 'Vergütung pro kWh in EUR (Pflicht)',
-    editorFeedinPriceHint: 'z. B. 0.082 für 8,2 ct/kWh (Euro pro kWh).',
-    ovPartialYearNote: 'Sensor nicht seit 1.1. vorhanden, Verbrauch ab Einbau.',
-    ovPreviousYearLabel: 'Vorjahr {year} (gesamt)',
     peakLabel: 'Spitze',
-    ovVsPrevPeriod: 'ggü. Vorjahreszeitraum',
-    ovLegendPayment: 'Abschlag {amount}',
-    ofLegendMonthly: 'Monatliche Einzahlung {amount}',
-    ovPaymentHead: 'Abschlag {amount} im Monat',
-    ovPaymentYear: '{amount} im Jahr',
-    ovBillingFrom: 'Abrechnungsjahr ab {month}',
-    ovPaidOne: 'Bezahlt (1 Monat)',
-    ovPaidMany: 'Bezahlt ({n} Monate)',
-    ovAccrued: 'Aufgelaufen',
-    ovBalanceDue: 'Nachzahlung bisher',
-    ovBalanceCredit: 'Guthaben bisher',
-    editorMonthlyPayment: 'Abschlag pro Monat (optional)',
-    editorMonthlyPaymentHint: 'Was du monatlich an deinen Stromanbieter zahlst. Die Karte rechnet daraus den Jahresbetrag und vergleicht Bezahlt mit Aufgelaufen.',
-    phMonthlyPayment: 'z. B. 175',
-    editorBillingStart: 'Beginn des Abrechnungsjahres',
-    editorBillingStartHint: 'Ab diesem Monat werden die Abschläge gezählt. Gilt nur für den Abschlag-Vergleich.',
-    editorPrevPrice: 'Preis Vorjahr pro kWh (optional)',
-    editorPrevPriceHint: 'Für den Kostenvergleich mit dem Vorjahr. Leer heißt: aktueller Preis.',
-    editorPrevBaseFeeYearly: 'Grundgebühr Vorjahr jährlich',
-    editorPrevBaseFeeMonthly: 'Grundgebühr Vorjahr monatlich (Alternative)',
-    editorPrevFeedinPrice: 'Vergütung Vorjahr pro kWh (optional)',
-    editorPrevFeedinPriceHint: 'Für den Vergleich der Einnahmen mit dem Vorjahr. Leer heißt: aktuelle Vergütung.',
-    editorEnergyEntity: 'Stromverbrauch-Zähler (kWh, Pflicht)',
-    editorPrice: 'Preis pro kWh in EUR (Pflicht)',
-    editorPriceHint: 'z. B. 0.32 für 32 ct/kWh (Euro pro kWh).',
     editorBaseFeeYearly: 'Grundgebühr jährlich',
     phBaseFeeYearly: 'z. B. 150',
     phBaseFeeMonthly: 'z. B. 12,50',
     editorBaseFeeMonthly: 'Grundgebühr monatlich (Alternative)',
-    editorBaseFeeMode: 'Grundgebühr-Modus',
-    ovModeAccrued: 'Tagesanteilig',
-    ovModeFull: 'Volle Jahresgebühr',
     editorCurrency: 'Währung',
-    editorPreviousYear: 'Manueller Vorjahreswert (kWh)',
-    editorPreviousYearHint: 'Wird automatisch aus der Statistik berechnet (1.1. bis 31.12. Vorjahr). Leer lassen für automatisch; ein manueller Wert deaktiviert den Zeitraumvergleich.',
     editorEntity: 'Entity',
     editorEntityHint: 'Optional. Standard für "{preset}": {entity}',
     editorEntityRequiredHint: 'Erforderlich. Keine Standard-Entity, bitte eine für deine Anlage auswählen',
@@ -397,7 +302,7 @@ const I18N = {
     yearsBack2: '2 Jahre zurück (3 Jahre gesamt)',
     yearsBack3: '3 Jahre zurück (4 Jahre gesamt)',
     editorShowValues: 'Zahlenwerte im Diagramm anzeigen',
-    editorShowValuesHint: 'Label am laufenden Monat und kleine Werte an den übrigen Monaten',
+    editorShowValuesHint: 'Wert-Label am laufenden Monat; übrige Werte über Achsen und Tooltip',
     editorShowLegend: 'Legende im Diagramm',
     editorShowLegendHint: 'Kleine Jahres-Marker im Diagramm. Standard aus, die Summenzeile oben zeigt sie bereits',
     editorYMax: 'Achsen-Maximum',
@@ -422,11 +327,8 @@ const I18N = {
     editorDistanceEntity: 'Kilometer-Entity',
     editorDistanceEntityHint: 'Optional. Kilometerstand- oder Fahrten-Sensor, zeigt eine Linie für gefahrene km pro Monat',
     editorGridEntity: 'Netz-Entity (Leistung W/kW oder Energie kWh)',
-    editorGridEntityHint: 'Pflicht. Netzbezug; Leistung wird stundenweise zu kWh integriert. Effizienz = netzfreier Anteil der Ladung, Stunde für Stunde gerechnet.',
     editorFeedinEntity: 'Netz-Einspeisung-Entity (kWh)',
-    editorFeedinEntityHint: 'Erforderlich. Ins Netz eingespeiste PV-Energie. Eigenverbrauch = (PV − Einspeisung) ÷ PV × 100',
     editorHeatEntity: 'Wärmemengen-Entity (kWh)',
-    editorHeatEntityHint: 'Erforderlich. Erzeugte thermische Energie. COP = Wärme ÷ Strom',
     editorCopSource: 'COP-Quelle',
     copSourceCalc: 'Berechnen aus Wärme und Strom',
     copSourceEntity: 'COP-Entität der Wärmepumpe',
@@ -459,7 +361,6 @@ const I18N = {
     blPending: 'ausstehend',
     blConsumedSoFar: 'Verbrauch bisher',
     blConsumed: 'Verbrauch',
-    blProjected: 'Hochrechnung',
     blCostExpected: 'Erwartete Kosten',
     blFcPrev: 'Prognose: Resttage wie im gleichen Zeitraum des Vorjahres',
     blFcRecent: 'Prognose: Resttage mit dem Schnitt der letzten 30 Tage',
@@ -502,19 +403,10 @@ const I18N = {
     notConfiguredRatio: 'Wähle im Karten-Editor zusätzlich "{field}" aus, um zu starten.',
     error: 'Fehler: {msg}',
     unknownError: 'Unbekannter Fehler',
-    chSum: 'Summe {y}',
-    chAvg: 'Ø {y}',
-    chLive: 'laufend',
-    chPrev: 'Vorjahr',
     chVsPeriod: 'zum Vorjahr',
     chVsPeriodTip: 'Verglichen mit dem gleichen Zeitraum des Vorjahres',
     chVsYear: 'zu {y}',
-    chFullYear: 'ganzes Jahr',
-    chCompare: '{y} · Vergleich mit {p}',
-    chYear: 'Jahr {y}',
-    chOfPrev: '{pct} % von {y}',
     chPts: 'Pkt.',
-    chRange: 'Min {min} · Max {max}',
     unitKwp: 'kWp',
   },
   fr: {
@@ -556,55 +448,14 @@ const I18N = {
     rmColumns1: '1 colonne',
     rmColumns2: '2 colonnes',
     rmColumns3: '3 colonnes',
-    ovNoStatsYet: 'Aucune donnée statistique disponible pour le moment.',
     ovWsError: 'Erreur WebSocket : {msg}',
     ovLoadingData: 'Chargement des données',
-    ovCostLabel: 'Coût de l\'électricité {year} à ce jour',
-    ovConsumptionLabel: 'Consommation {year}',
-    ofRevenueLabel: 'Rémunération de l\'injection {year} à ce jour',
-    ofFeedinLabel: 'Injection {year}',
-    ofPartialYearNote: 'Capteur absent depuis le 1er janvier, injection depuis l\'installation.',
-    editorFeedinMeter: 'Compteur d\'injection (kWh, requis)',
-    editorFeedinPrice: 'Tarif de rachat du kWh en EUR (requis)',
-    editorFeedinPriceHint: 'p. ex. 0.082 pour 8,2 ct/kWh (euros par kWh).',
-    ovPartialYearNote: 'Capteur absent depuis le 1er janvier, consommation depuis l\'installation.',
-    ovPreviousYearLabel: 'Année précédente {year} (total)',
     peakLabel: 'Pointe',
-    ovVsPrevPeriod: 'vs. même période N-1',
-    ovLegendPayment: 'Mensualité {amount}',
-    ofLegendMonthly: 'Versement mensuel {amount}',
-    ovPaymentHead: 'Mensualité de {amount}',
-    ovPaymentYear: '{amount} par an',
-    ovBillingFrom: 'Année de facturation depuis {month}',
-    ovPaidOne: 'Payé (1 mois)',
-    ovPaidMany: 'Payé ({n} mois)',
-    ovAccrued: 'Coût cumulé',
-    ovBalanceDue: 'Reste à payer',
-    ovBalanceCredit: 'Trop-perçu',
-    editorMonthlyPayment: 'Mensualité au fournisseur (facultatif)',
-    editorMonthlyPaymentHint: 'Ce que vous payez chaque mois à votre fournisseur. La carte en déduit le montant annuel et compare le montant payé au coût cumulé.',
-    phMonthlyPayment: 'p. ex. 175',
-    editorBillingStart: 'Début de l\'année de facturation',
-    editorBillingStartHint: 'Les mensualités sont comptées à partir de ce mois. Ne concerne que la comparaison des mensualités.',
-    editorPrevPrice: 'Prix de l\'année précédente par kWh (facultatif)',
-    editorPrevPriceHint: 'Pour comparer les coûts avec l\'année précédente. Vide : prix actuel.',
-    editorPrevBaseFeeYearly: 'Abonnement de l\'année précédente, annuel',
-    editorPrevBaseFeeMonthly: 'Abonnement de l\'année précédente, mensuel (alternative)',
-    editorPrevFeedinPrice: 'Tarif de rachat de l\'année précédente par kWh (facultatif)',
-    editorPrevFeedinPriceHint: 'Pour comparer les recettes avec l\'année précédente. Vide : tarif actuel.',
-    editorEnergyEntity: 'Compteur électrique (kWh, requis)',
-    editorPrice: 'Prix du kWh en EUR (requis)',
-    editorPriceHint: 'p. ex. 0.32 pour 32 ct/kWh (euros par kWh).',
     editorBaseFeeYearly: 'Abonnement annuel',
     phBaseFeeYearly: 'p. ex. 150',
     phBaseFeeMonthly: 'p. ex. 12,50',
     editorBaseFeeMonthly: 'Abonnement mensuel (alternative)',
-    editorBaseFeeMode: 'Mode de l\'abonnement',
-    ovModeAccrued: 'Au prorata des jours',
-    ovModeFull: 'Montant annuel complet',
     editorCurrency: 'Devise',
-    editorPreviousYear: 'Valeur manuelle année précédente (kWh)',
-    editorPreviousYearHint: 'Calculée automatiquement à partir des statistiques (1er janvier au 31 décembre précédent). Laisser vide pour le calcul automatique ; une valeur manuelle désactive la comparaison sur la même période.',
     editorEntity: 'Entité',
     editorEntityHint: 'Facultatif. Valeur par défaut pour « {preset} » : {entity}',
     editorEntityRequiredHint: 'Requis. Aucune entité par défaut, choisissez celle de votre installation',
@@ -621,7 +472,7 @@ const I18N = {
     yearsBack2: '2 années précédentes (3 années au total)',
     yearsBack3: '3 années précédentes (4 années au total)',
     editorShowValues: 'Afficher les valeurs dans le graphique',
-    editorShowValuesHint: 'Étiquette du mois en cours et petites valeurs aux autres mois',
+    editorShowValuesHint: 'Étiquette du mois en cours ; les autres valeurs via les axes et l\'infobulle',
     editorShowLegend: 'Légende dans le graphique',
     editorShowLegendHint: 'Petits repères d\'année dans le graphique. Désactivé par défaut, la ligne de synthèse au-dessus les affiche déjà',
     editorYMax: 'Maximum de l\'axe',
@@ -646,11 +497,8 @@ const I18N = {
     editorDistanceEntity: 'Entité kilométrage',
     editorDistanceEntityHint: 'Facultatif. Compteur kilométrique ou capteur de trajet, affiche une courbe des km parcourus par mois',
     editorGridEntity: 'Entité réseau (puissance W/kW ou énergie kWh)',
-    editorGridEntityHint: 'Requis. Soutirage réseau ; la puissance est intégrée en kWh par heure. Efficacité = part de la charge sans réseau, calculée heure par heure.',
     editorFeedinEntity: 'Entité injection réseau (kWh)',
-    editorFeedinEntityHint: 'Requis. Énergie PV injectée sur le réseau. Autoconsommation = (PV − injection) ÷ PV × 100',
     editorHeatEntity: 'Entité énergie thermique produite (kWh)',
-    editorHeatEntityHint: 'Requis. Énergie thermique produite. COP = chaleur ÷ électricité',
     editorCopSource: 'Source du COP',
     copSourceCalc: 'Calculer à partir de la chaleur et de l\'électricité',
     copSourceEntity: 'Entité COP de la pompe à chaleur',
@@ -683,7 +531,6 @@ const I18N = {
     blPending: 'en attente',
     blConsumedSoFar: 'Consommation à ce jour',
     blConsumed: 'Consommation',
-    blProjected: 'Projection',
     blRemaining: 'Reste',
     blCostExpected: 'Coût prévu',
     blFcPrev: 'Prévision : jours restants comme sur la même période de l\'année précédente',
@@ -726,19 +573,10 @@ const I18N = {
     notConfiguredRatio: 'Sélectionnez également « {field} » dans l\'éditeur de carte pour commencer.',
     error: 'Erreur : {msg}',
     unknownError: 'Erreur inconnue',
-    chSum: 'Total {y}',
-    chAvg: 'Ø {y}',
-    chLive: 'en cours',
-    chPrev: 'année préc.',
     chVsPeriod: 'vs. l\'an dernier',
     chVsPeriodTip: 'Comparé à la même période de l\'année précédente',
     chVsYear: 'vs. {y}',
-    chFullYear: 'année complète',
-    chCompare: '{y} · comparé à {p}',
-    chYear: 'Année {y}',
-    chOfPrev: '{pct} % de {y}',
     chPts: 'pts',
-    chRange: 'Min {min} · Max {max}',
     unitKwp: 'kWc',
   },
   ja: {
@@ -780,55 +618,14 @@ const I18N = {
     rmColumns1: '1列',
     rmColumns2: '2列',
     rmColumns3: '3列',
-    ovNoStatsYet: '統計データがまだありません。',
     ovWsError: 'WebSocketエラー：{msg}',
     ovLoadingData: 'データを読み込み中',
-    ovCostLabel: '{year}年のこれまでの電気代',
-    ovConsumptionLabel: '{year}年の使用量',
-    ofRevenueLabel: '{year}年のこれまでの売電収入',
-    ofFeedinLabel: '{year}年の売電量',
-    ofPartialYearNote: '1月1日からのセンサーデータがないため、設置以降の売電量です。',
-    editorFeedinMeter: '売電量計（kWh、必須）',
-    editorFeedinPrice: 'kWhあたりの売電単価（EUR、必須）',
-    editorFeedinPriceHint: '例：8.2 ct/kWh なら 0.082（kWhあたりのユーロ）。',
-    ovPartialYearNote: '1月1日からのセンサーデータがないため、設置以降の使用量です。',
-    ovPreviousYearLabel: '前年 {year}（通年）',
     peakLabel: 'ピーク',
-    ovVsPrevPeriod: '前年同期比',
-    ovLegendPayment: '月額 {amount}',
-    ofLegendMonthly: '月々の入金額 {amount}',
-    ovPaymentHead: '月額 {amount}',
-    ovPaymentYear: '年額 {amount}',
-    ovBillingFrom: '請求年度 {month}から',
-    ovPaidOne: '支払済み（1か月）',
-    ovPaidMany: '支払済み（{n}か月）',
-    ovAccrued: '累計',
-    ovBalanceDue: '不足額（現時点）',
-    ovBalanceCredit: '過払い額（現時点）',
-    editorMonthlyPayment: '電力会社への月額支払い（任意）',
-    editorMonthlyPaymentHint: '毎月電力会社に支払っている金額です。カードが年額を計算し、支払済みと累計を比較します。',
-    phMonthlyPayment: '例：175',
-    editorBillingStart: '請求年度の開始月',
-    editorBillingStartHint: 'この月から支払回数を数えます。月額支払いの比較にのみ使われます。',
-    editorPrevPrice: '前年の1kWhあたりの単価（任意）',
-    editorPrevPriceHint: '前年との費用比較に使います。空欄の場合は現在の単価です。',
-    editorPrevBaseFeeYearly: '前年の基本料金（年額）',
-    editorPrevBaseFeeMonthly: '前年の基本料金（月額、代替）',
-    editorPrevFeedinPrice: '前年の1kWhあたりの売電単価（任意）',
-    editorPrevFeedinPriceHint: '前年との売電収入の比較に使います。空欄の場合は現在の単価です。',
-    editorEnergyEntity: '電力量計（kWh、必須）',
-    editorPrice: 'kWhあたりの単価（EUR、必須）',
-    editorPriceHint: '例：32 ct/kWh なら 0.32（kWhあたりのユーロ）。',
     editorBaseFeeYearly: '基本料金（年額）',
     phBaseFeeYearly: '例：150',
     phBaseFeeMonthly: '例：12.50',
     editorBaseFeeMonthly: '基本料金（月額、いずれか一方）',
-    editorBaseFeeMode: '基本料金の計算方法',
-    ovModeAccrued: '日割り計算',
-    ovModeFull: '年額をそのまま',
     editorCurrency: '通貨',
-    editorPreviousYear: '前年値の手動入力（kWh）',
-    editorPreviousYearHint: '通常は統計から自動計算します（前年1月1日から12月31日）。空欄で自動。手動で入力すると同時期との比較は無効になります。',
     editorEntity: 'エンティティ',
     editorEntityHint: '任意。「{preset}」の既定値：{entity}',
     editorEntityRequiredHint: '必須。既定のエンティティはありません。ご自身の設備のものを選択してください',
@@ -845,7 +642,7 @@ const I18N = {
     yearsBack2: '2年前まで（計3年）',
     yearsBack3: '3年前まで（計4年）',
     editorShowValues: 'グラフに数値を表示',
-    editorShowValuesHint: '今月のラベルと、ほかの月の小さな数値',
+    editorShowValuesHint: '今月の値ラベル。ほかの値は軸とツールチップで確認できます',
     editorShowLegend: 'グラフ内に凡例',
     editorShowLegendHint: 'グラフ内の小さな年マーカー。既定はオフで、上の集計行にすでに表示されています',
     editorYMax: '軸の最大値',
@@ -870,11 +667,8 @@ const I18N = {
     editorDistanceEntity: '走行距離エンティティ',
     editorDistanceEntityHint: '任意。オドメーターまたは走行距離センサー。月ごとの走行距離を折れ線で表示します',
     editorGridEntity: '系統エンティティ（電力 W/kW または電力量 kWh）',
-    editorGridEntityHint: '必須。系統からの購入電力。電力は1時間ごとに kWh に積算されます。効率 = 充電のうち系統によらない割合を1時間ごとに計算したもの。',
     editorFeedinEntity: '系統への売電エンティティ（kWh）',
-    editorFeedinEntityHint: '必須。系統に売電した太陽光の電力量。自家消費率 =（太陽光 − 売電）÷ 太陽光 × 100',
     editorHeatEntity: '発生熱量エンティティ（kWh）',
-    editorHeatEntityHint: '必須。発生した熱エネルギー。COP = 熱量 ÷ 電力量',
     editorCopSource: 'COPの取得方法',
     copSourceCalc: '熱量と電力量から計算',
     copSourceEntity: 'ヒートポンプのCOPエンティティ',
@@ -907,7 +701,6 @@ const I18N = {
     blPending: '未確定',
     blConsumedSoFar: 'これまでの使用量',
     blConsumed: '使用量',
-    blProjected: '見込み',
     blCostExpected: '見込み料金',
     blFcPrev: '予測：残りの日数を前年同期間の実績で計算',
     blFcRecent: '予測：残りの日数を直近30日の平均で計算',
@@ -950,19 +743,10 @@ const I18N = {
     notConfiguredRatio: 'カードエディターで「{field}」も選択してください。',
     error: 'エラー：{msg}',
     unknownError: '不明なエラー',
-    chSum: '{y}年 合計',
-    chAvg: '{y}年 平均',
-    chLive: '進行中',
-    chPrev: '前年',
     chVsPeriod: '前年比',
     chVsPeriodTip: '前年の同じ期間との比較',
     chVsYear: '{y}年比',
-    chFullYear: '通年',
-    chCompare: '{y}年 · {p}年と比較',
-    chYear: '{y}年',
-    chOfPrev: '{y}年の{pct} %',
     chPts: 'pt',
-    chRange: '最小 {min} · 最大 {max}',
     unitKwp: 'kWp',
   },
 };
@@ -982,8 +766,6 @@ const PRESET_I18N = {
     klima:    { label: 'Air Conditioning', title: 'Air Conditioning', entityDesc: 'Air conditioning electricity meter (kWh)' },
     akku:     { label: 'Battery State of Charge', title: 'Battery State of Charge', entityDesc: 'Battery charge sensor (%)' },
     einspeisung: { label: 'Grid Feed-in', title: 'Grid Feed-in', entityDesc: 'Grid feed-in meter (kWh)' },
-    overview: { label: 'Electricity Overview', title: 'Electricity Overview' },
-    overview_feedin: { label: 'Feed-in Overview', title: 'Feed-in Overview' },
     rooms: { label: 'Room Energy', title: 'Room Energy Consumption' },
     billing: { label: 'Billing Period', title: 'Billing Period', entityDesc: 'Electricity meter (reading in kWh)' },
     billing_feedin: { label: 'Billing Period Feed-in', title: 'Billing Period Feed-in', entityDesc: 'Feed-in meter (reading in kWh)' },
@@ -1000,8 +782,6 @@ const PRESET_I18N = {
     klima:    { label: 'Klimaanlage', title: 'Klimaanlage', entityDesc: 'Stromzähler Klimaanlage (kWh)' },
     akku:     { label: 'Akku-Ladezustand', title: 'Akku-Ladezustand', entityDesc: 'Akku-Ladezustand-Sensor (%)' },
     einspeisung: { label: 'Netzeinspeisung', title: 'PV Netz-Einspeisung', entityDesc: 'Netzeinspeisung-Zähler (kWh)' },
-    overview: { label: 'Stromübersicht', title: 'Stromübersicht' },
-    overview_feedin: { label: 'Einspeiseübersicht', title: 'Einspeiseübersicht' },
     rooms: { label: 'Raum-Energie', title: 'Stromverbrauch Räume' },
     billing: { label: 'Abrechnungszeitraum', title: 'Abrechnungszeitraum', entityDesc: 'Stromzähler (Zählerstand in kWh)' },
     billing_feedin: { label: 'Abrechnungszeitraum Einspeisung', title: 'Abrechnungszeitraum Einspeisung', entityDesc: 'Einspeisezähler (Zählerstand in kWh)' },
@@ -1018,8 +798,6 @@ const PRESET_I18N = {
     klima:    { label: 'Climatisation', title: 'Climatisation', entityDesc: 'Compteur électrique de la climatisation (kWh)' },
     akku:     { label: 'État de charge batterie', title: 'État de charge batterie', entityDesc: 'Capteur d\'état de charge (%)' },
     einspeisung: { label: 'Injection réseau', title: 'Injection réseau PV', entityDesc: 'Compteur d\'injection réseau (kWh)' },
-    overview: { label: 'Aperçu électricité', title: 'Aperçu électricité' },
-    overview_feedin: { label: 'Aperçu injection', title: 'Aperçu injection' },
     rooms: { label: 'Énergie par pièce', title: 'Consommation par pièce' },
     billing: { label: 'Période de facturation', title: 'Période de facturation', entityDesc: 'Compteur électrique (index en kWh)' },
     billing_feedin: { label: 'Période de facturation injection', title: 'Période de facturation injection', entityDesc: 'Compteur d\'injection (index en kWh)' },
@@ -1036,8 +814,6 @@ const PRESET_I18N = {
     klima:    { label: 'エアコン', title: 'エアコン', entityDesc: 'エアコンの電力量計（kWh）' },
     akku:     { label: '蓄電池の充電状態', title: '蓄電池の充電状態', entityDesc: '充電状態センサー（%）' },
     einspeisung: { label: '系統への売電', title: '太陽光の売電', entityDesc: '売電量計（kWh）' },
-    overview: { label: '電力概要', title: '電力概要' },
-    overview_feedin: { label: '売電の概要', title: '売電の概要' },
     rooms: { label: '部屋別エネルギー', title: '部屋別の電力使用量' },
     billing: { label: '検針期間', title: '検針期間', entityDesc: '電力量計（指示数 kWh）' },
     billing_feedin: { label: '検針期間（売電）', title: '検針期間（売電）', entityDesc: '売電量計（指示数 kWh）' },
@@ -1834,24 +1610,6 @@ const PRESETS = {
     aggregate:  'sum',
     valueSuffix: '',
   },
-  // Not a bar preset: a text/number cost + consumption summary (ported from
-  // the standalone lutarym-electricity-overview-card). Rendered via its own
-  // path; the `mode` marker makes every bar-specific code path skip it.
-  overview: {
-    mode: 'overview',
-    entity: '',
-    color: '#0ea5e9',
-  },
-  // Dieselbe Uebersicht fuer die Einspeiserichtung: gleiche Abfrage, gleiche
-  // Rechnung und gleicher Vorjahresvergleich. Aus Kosten werden Einnahmen,
-  // und mehr kWh sind hier das bessere Ergebnis. Eine Grundgebuehr gibt es
-  // bei der Einspeiseverguetung nicht.
-  overview_feedin: {
-    mode: 'overview',
-    direction: 'feedin',
-    entity: '',
-    color: '#ec4899',
-  },
   // Not a bar preset: per-room yearly kWh with % share of the house total,
   // ported from lutarym-room-energy-card. Own render + editor path.
   rooms: {
@@ -1880,13 +1638,18 @@ const PRESETS = {
 
 const CARD_TYPE_KEYS = Object.keys(PRESETS);
 
+// Einheitliche Kartengroesse (seit 2.13.0): alle Kartentypen sind gleich
+// hoch, 5 Zeilen im Sections-Raster (5 x 56 px + 4 x 8 px Abstand = 312 px),
+// auch im Masonry-Dashboard. Zieht man eine Karte im Sections-Dashboard
+// groesser oder kleiner, gilt deren Zeilenzahl.
+const LUT_CARD_ROWS = 5;
+const lutarymRowsToPx = rows => rows * (56 + 8) - 8;
+
 // Abrufabstaende: Balken stuendlich, Uebersicht und Raeume viertel-
 // stuendlich, nach einem Fehler eine Minute.
 const LUT_BAR_REFRESH = 60 * 60 * 1000;
 const LUT_OV_REFRESH  = 15 * 60 * 1000;
 const LUT_RETRY       = 60 * 1000;
-// Vorjahresbalken der Uebersicht, wie colorPrev der Balkenkarten.
-const LUT_OV_PREV_COLOR = '#888888';
 
 // ── Abrechnungszeitraum ───────────────────────────────────────────────
 // Vertragsbeginn aus der Konfiguration: "2026-03-01" (Editor), "01.03.2026"
@@ -2001,58 +1764,9 @@ class EnergyChartsByLutarym extends HTMLElement {
   setConfig(config) {
     const cardType = CARD_TYPE_KEYS.includes(config.card_type) ? config.card_type : 'energy';
     const preset = PRESETS[cardType];
+    // Zeilenzahl aus dem Sections-Dashboard, fuer alle Kartentypen.
+    this._gridRows = lutarymGridRows(config);
 
-    // Overview mode: a completely separate config + render path. Store the
-    // overview-specific fields and skip all bar-chart wiring below.
-    if (preset.mode === 'overview') {
-      this._isOverview = true;
-      this._isRooms = false;
-      this._isBilling = false;
-      this._preset = preset;
-      const feedin = preset.direction === 'feedin';
-      const entity = config.energy_entity || config.entity || '';
-      const manualPrev = lutarymNum(config.previous_year_kwh);
-      // Neu abgefragt wird nur bei anderer Entity, anderem Typ oder anderem
-      // manuellen Vorjahreswert. Preise, Abschlag und Abrechnungsbeginn
-      // rechnet die Karte beim Zeichnen aus den Tageswerten. Sonst loeste
-      // jeder Tastendruck im Editor eine Abfrage ueber zwei Jahre aus.
-      const changed = !this._config
-        || this._config.card_type !== cardType
-        || this._config.energy_entity !== entity
-        || this._config.previous_year_kwh !== manualPrev;
-      const startMonth = Math.round(lutarymNum(config.billing_start_month) ?? 1);
-      this._config = {
-        card_type: cardType,
-        direction: feedin ? 'feedin' : 'consumption',
-        energy_entity: entity,
-        entity, // so notConfigured checks pass
-        // Zahlen einmal hier einlesen (auch "0,32"), danach sind es Zahlen
-        // oder null.
-        price_per_kwh: lutarymNum(config.price_per_kwh),
-        previous_price_per_kwh: lutarymNum(config.previous_price_per_kwh),
-        base_fee_yearly: feedin ? null : lutarymNum(config.base_fee_yearly),
-        base_fee_monthly: feedin ? null : lutarymNum(config.base_fee_monthly),
-        previous_base_fee_yearly: feedin ? null : lutarymNum(config.previous_base_fee_yearly),
-        previous_base_fee_monthly: feedin ? null : lutarymNum(config.previous_base_fee_monthly),
-        base_fee_mode: config.base_fee_mode === 'full' ? 'full' : 'accrued',
-        // Abschlag an den Stromanbieter. Nur in Bezugsrichtung.
-        monthly_payment: feedin ? null : lutarymNum(config.monthly_payment),
-        billing_start_month: (startMonth >= 1 && startMonth <= 12) ? startMonth : 1,
-        currency: config.currency || 'EUR',
-        previous_year_kwh: manualPrev,
-        // Ohne eigenen Titel entscheidet die Sprache erst beim Zeichnen.
-        // Beim ersten setConfig ist hass noch nicht gesetzt, der Standard-
-        // titel kaeme sonst in der Browsersprache statt in der von HA.
-        title: config.title,
-        titleFontSize: lutarymNum(config.title_font_size) || 14,
-        appearance: config.appearance ?? 'auto',
-      };
-      if (changed) { this._overviewData = null; this._dataKey = null; this._lastFetch = 0; }
-      if (changed && this._hass && this._config.energy_entity) this._fetchOverview();
-      this._render();
-      return;
-    }
-    this._isOverview = false;
 
     // Abrechnungszeitraum: Zaehlerstand Beginn und Ende des Vertragsjahres.
     if (preset.mode === 'billing') {
@@ -2279,12 +1993,6 @@ class EnergyChartsByLutarym extends HTMLElement {
           return st ? `${st.state}|${st.last_changed}` : '';
         }).join('/');
         if (sig !== this._billingSig) { this._billingSig = sig; this._render(); }
-      }
-      return;
-    }
-    if (this._isOverview) {
-      if (this._config?.energy_entity && Date.now() - this._lastFetch > LUT_OV_REFRESH) {
-        this._fetchOverview();
       }
       return;
     }
@@ -2532,141 +2240,6 @@ class EnergyChartsByLutarym extends HTMLElement {
       const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
       return { mean, min: Math.min(...vals), max: Math.max(...vals) };
     });
-  }
-
-  // ── Overview: Jahresverbrauch ──
-  // Grundlage ist 'change' je Tag. Das braucht keinen Zaehlerstand vor dem
-  // Abfragefenster und ist gegen Zaehlerwechsel unempfindlich. Gespeichert
-  // werden auch die Tageswerte selbst: Monatsbalken, Abschlag-Vergleich und
-  // Euro-Vergleich rechnet _ovModel daraus beim Zeichnen.
-
-  // Wovon die Tageswerte abhaengen: Entity, manueller Vorjahreswert,
-  // Zeitzone und Jahr.
-  _ovKey() {
-    const tz = lutarymServerTz(this._hass);
-    const year = lutarymWall(Date.now(), tz).y;
-    return 'ov|' + JSON.stringify([this._config.energy_entity, this._config.previous_year_kwh, tz, year]);
-  }
-
-  async _fetchOverview(force = false) {
-    if (!this._hass || !this._config?.energy_entity) return;
-    const key = this._ovKey();
-    if (!force) {
-      const hit = lutarymCacheGet(key);
-      if (hit && this._dataKey !== key) {
-        this._overviewData = hit.v;
-        this._dataKey = key;
-        this._render();
-      }
-      if (hit && !hit.stale && Date.now() - hit.t < LUT_OV_REFRESH) { this._lastFetch = hit.t; return; }
-    }
-    // Laufnummer: ein neuer Abruf ueberholt einen laufenden. Frueher wurde
-    // der neue uebersprungen, solange der alte lief. Wechselte man im Editor
-    // die Entity, blieb so bis zu 15 Minuten die Antwort fuer die ALTE
-    // Entity stehen.
-    const run = (this._ovRun = (this._ovRun || 0) + 1);
-    this._lastFetch = Date.now();
-
-    const entity = this._config.energy_entity;
-    const tz     = lutarymServerTz(this._hass);
-    const nowMs  = Date.now();
-    const today  = lutarymWall(nowMs, tz);
-    const year   = today.y;
-    const jan1Prev   = lutarymAt(tz, year - 1, 0, 1);
-    const jan1Cur    = lutarymAt(tz, year, 0, 1);
-    const todayStart = lutarymAt(tz, year, today.mo, today.d);
-    const todayPrev  = lutarymAt(tz, year - 1, today.mo, today.d);
-    const manualPrev = this._config.previous_year_kwh;
-
-    try {
-      const result = await lutarymCallWS(this._hass, {
-        type:          'recorder/statistics_during_period',
-        start_time:    new Date(jan1Prev).toISOString(),
-        end_time:      new Date(nowMs).toISOString(),
-        statistic_ids: [entity],
-        period:        'day',
-        types:         ['change'],
-        units:         { energy: 'kWh' }, // sonst rechnet ein Wh-/MWh-Zaehler die Kosten um Faktor 1000 falsch
-      });
-      const days = [];
-      let current = 0, previous = 0, hasCur = false, hasPrev = false;
-      let firstCur = null, firstPrev = null;
-      for (const p of result?.[entity] ?? []) {
-        const v = Number(p.change);
-        if (!Number.isFinite(v) || v < 0) continue; // negativer Sprung = Zaehlerreset
-        const ms = lutarymRowMs(p);
-        if (ms >= jan1Cur) {
-          current += v; hasCur = true;
-          if (firstCur === null || ms < firstCur) firstCur = ms;
-        } else if (ms >= jan1Prev) {
-          previous += v; hasPrev = true;
-          if (firstPrev === null || ms < firstPrev) firstPrev = ms;
-        } else continue;
-        days.push([ms, v]);
-      }
-
-      let data;
-      if (!hasCur && !hasPrev) {
-        data = { error: t(this._hass, 'ovNoStatsYet') };
-      } else {
-        // Vergleich mit dem gleichen Zeitraum des Vorjahres, und zwar ueber
-        // volle Tage: 1. Januar bis gestern gegen 1. Januar bis zum selben
-        // Kalendertag des Vorjahres. Der heutige Tag ist erst angebrochen
-        // und stuende sonst gegen einen vollen Vorjahrestag.
-        // Beginnen die Daten im Vorjahr erst spaeter (neuer Zaehler),
-        // starten beide Zeitraeume an diesem Kalendertag - sonst stuende ein
-        // volles laufendes Jahr gegen ein angebrochenes Vorjahr, und der
-        // Vergleich zeigte einen Mehrverbrauch, den es nicht gibt.
-        let cmpStartCur = jan1Cur, cmpStartPrev = jan1Prev;
-        if (firstPrev !== null && firstPrev > jan1Prev) {
-          const f = lutarymWall(firstPrev, tz);
-          cmpStartPrev = lutarymAt(tz, year - 1, f.mo, f.d);
-          cmpStartCur  = lutarymAt(tz, year, f.mo, f.d);
-        }
-        let currentCmp = 0, previousCmp = 0;
-        for (const [ms, v] of days) {
-          if (ms >= cmpStartCur && ms < todayStart) currentCmp += v;
-          else if (ms >= cmpStartPrev && ms < todayPrev) previousCmp += v;
-        }
-        const hasCmp = hasPrev && cmpStartCur < todayStart && manualPrev == null;
-
-        // "Sensor erst unterjaehrig vorhanden": kein Vorjahr und das
-        // laufende Jahr beginnt nicht im Januar (Serverzeit).
-        const partialYear = !hasPrev && firstCur !== null && lutarymWall(firstCur, tz).mo > 0;
-        data = {
-          year,
-          at: nowMs,                 // Stand der Daten, Bezugszeit aller Anteile
-          current,
-          // Anzeigewert "Vorjahr": volles Vorjahr, bzw. die manuelle Vorgabe.
-          previous: manualPrev ?? (hasPrev ? previous : null),
-          // Vergleichswerte. Zu einer manuellen Jahresvorgabe gibt es keinen
-          // Zeitraum - dann entfaellt der Prozentvergleich.
-          currentCmp:  hasCmp ? currentCmp : null,
-          previousYtd: hasCmp ? previousCmp : null,
-          // Grenzen der beiden Vergleichszeitraeume, fuer die anteilige
-          // Grundgebuehr im Euro-Vergleich.
-          cmp: hasCmp ? [cmpStartCur, todayStart, cmpStartPrev, todayPrev] : null,
-          partialYear,
-          days,
-        };
-        lutarymCacheSet(key, data);
-      }
-      if (run !== this._ovRun) return;
-      this._overviewData = data;
-      this._dataKey = data.error ? null : key;
-    } catch (e) {
-      if (run !== this._ovRun) return;
-      // Bald erneut versuchen, etwa wenn der Recorder nach einem Neustart
-      // von Home Assistant noch nicht bereit ist. Frueher stand die
-      // Fehlermeldung dann eine Viertelstunde.
-      this._lastFetch = Date.now() - LUT_OV_REFRESH + LUT_RETRY;
-      // Werte, die schon zu sehen sind, bleiben stehen.
-      if (this._dataKey !== key) {
-        this._overviewData = { error: t(this._hass, 'ovWsError', { msg: e?.message ?? String(e) }) };
-      }
-    } finally {
-      if (run === this._ovRun) this._render();
-    }
   }
 
   // ── Abrechnungszeitraum ──
@@ -3011,9 +2584,6 @@ class EnergyChartsByLutarym extends HTMLElement {
     }
   }
 
-  _ovFmt(v, minD, maxD) {
-    return lutarymFmt(this._hass, v, minD, maxD ?? minD);
-  }
 
   // Wovon die Balkenwerte abhaengen.
   _barKey() {
@@ -3327,11 +2897,32 @@ class EnergyChartsByLutarym extends HTMLElement {
     const heightScale = H / defaultH;
     const scale = Math.min(Math.max(Math.sqrt(widthScale * heightScale), 0.6), 2.2);
 
-    const fMonth = Math.round(9 * scale);
-    const fAxis  = Math.round(9 * scale);
+    const fMonth = Math.round(11 * scale);
+    const fAxis  = Math.round(10.5 * scale);
     const fVal   = px < 240 ? 0 : Math.round(8 * scale);
 
     return { fMonth, fAxis, fVal };
+  }
+
+  // Zeilen der Summenzeile unter dem Titel, aus der Textlaenge geschaetzt.
+  // Vor dem Laden die laengste Form, damit der Platz nie zu knapp ist.
+  _summaryRows(px) {
+    const years = this._seriesYears || [];
+    const N = years.length || Math.max(1, (this._config.yearsBack ?? 1) + 1);
+    let texts;
+    if (this._seriesData && this._seriesData.length === N && N > 0) {
+      texts = years.map((y, i) => `${y}: ${this._formatSummary(this._summary(this._seriesData[i] || [], i))}` + (i === N - 1 && N > 1 ? ' +00,0 %' : ''));
+    } else {
+      texts = Array.from({ length: N }, (_, i) => (this._isRangeMode() ? '0000: Ø 100% (100–100%)' : '0000: 00.000 kWh') + (i === N - 1 && N > 1 ? ' +00,0 %' : ''));
+    }
+    const avail = Math.max((px || 400) - 36, 80);
+    let rowW = 0, rows = 1;
+    texts.forEach(txt => {
+      const w = 14 + txt.length * 7;
+      const adv = w + (rowW > 0 ? 14 : 0);
+      if (rowW > 0 && rowW + adv > avail) { rows++; rowW = w; } else rowW += adv;
+    });
+    return rows;
   }
 
   // Height of title + summary row + chart padding — everything except the
@@ -3339,15 +2930,13 @@ class EnergyChartsByLutarym extends HTMLElement {
   // height remains for the chart itself.
   _nonChartOverhead(px) {
     const titleFontSize = this._config.titleFontSize || 14;
-    // Titel, Untertitel, Kacheln (mit Min/Max-Zeile im Bereichsmodus),
-    // Diagrammabstand und gegebenenfalls der Jahresbalken.
+    // Titel, Summenzeile (eine Zeile, bei vielen Jahren auf schmalen
+    // Karten zwei) und Diagrammabstand.
     const headerH = 16 + titleFontSize * 1.3;
-    const subH = 3 + 17;
-    const nYears = this._seriesYears?.length || ((this._config.yearsBack ?? 1) + 1);
-    const tilesH = 12 + (nYears > 1 ? 79 : 61) + (this._isRangeMode() ? 16 : 0) + 6;
+    const rows = this._summaryRows(px);
+    const subH = 3 + rows * 17 + (rows - 1) * 4;
     const chartPad = 4 + 10;
-    const yearBarH = this._hasYearBar(px) ? 8 + 6 + 15 + 14 : 0;
-    return headerH + subH + tilesH + chartPad + yearBarH;
+    return headerH + subH + chartPad;
   }
 
   // Hoehe der Diagrammflaeche.
@@ -3360,12 +2949,11 @@ class EnergyChartsByLutarym extends HTMLElement {
   // endlos. Zieht jemand die Karte groesser, aendert Home Assistant
   // grid_options.rows, und das kommt hier unten an.
   _effectiveChartHeight(defaultH, px) {
-    const rows = this._config?.gridRows;
-    if (!rows) return defaultH;
+    const rows = this._gridRows || LUT_CARD_ROWS;
     // So rechnet das Sections-Raster selbst:
     // rows * (Zeilenhoehe + Zeilenabstand) - Zeilenabstand,
     // mit 56px und 8px als Vorgabe von Home Assistant.
-    const slot = rows * (56 + 8) - 8;
+    const slot = lutarymRowsToPx(rows);
     const available = slot - this._nonChartOverhead(px);
     const MIN_CHART_H = 100;
     return Math.max(MIN_CHART_H, Math.round(available));
@@ -3403,284 +2991,6 @@ class EnergyChartsByLutarym extends HTMLElement {
   }
 
   // ── SVG chart ─────────────────────────────────────────────────────────
-
-  // Alle Zahlen der Uebersicht aus den Tageswerten. Bezugszeit ist der
-  // Stand der Daten (data.at), nicht "jetzt": auch Werte aus dem
-  // Zwischenspeicher passen so in sich zusammen.
-  _ovModel() {
-    const cfg = this._config;
-    const d   = this._overviewData;
-    const tz  = lutarymServerTz(this._hass);
-    const feedin = cfg.direction === 'feedin';
-    const year = d.year;
-    const bC = lutarymMonthBounds(tz, year);
-    const bP = lutarymMonthBounds(tz, year - 1);
-    const at = Math.min(Math.max(d.at ?? Date.now(), bC[0]), bC[12] - 1);
-    const lenC = bC[12] - bC[0];
-    const lenP = bP[12] - bP[0];
-
-    const price = cfg.price_per_kwh ?? 0;
-    const prevPrice = cfg.previous_price_per_kwh ?? price;
-    // Grundgebuehr je Jahr; jaehrlich geht vor monatlich. Fuers Vorjahr
-    // gilt die eigene Angabe, sonst die aktuelle.
-    const feeY = feedin ? 0
-      : (cfg.base_fee_yearly ?? (cfg.base_fee_monthly != null ? cfg.base_fee_monthly * 12 : 0));
-    const prevFeeY = feedin ? 0
-      : (cfg.previous_base_fee_yearly
-         ?? (cfg.previous_base_fee_monthly != null ? cfg.previous_base_fee_monthly * 12 : feeY));
-
-    const energy = d.current * price;
-    const fee = cfg.base_fee_mode === 'full' ? feeY : feeY * ((at - bC[0]) / lenC);
-    const total = energy + fee;
-
-    // Euro-Vergleich mit dem gleichen Zeitraum des Vorjahres: Energie mit
-    // dem Preis des jeweiligen Jahres, Grundgebuehr anteilig fuer genau
-    // diesen Zeitraum.
-    let costPct = null;
-    if (d.cmp && d.currentCmp != null && d.previousYtd != null) {
-      const [sC, eC, sP, eP] = d.cmp;
-      const cur  = d.currentCmp * price + feeY * ((eC - sC) / lenC);
-      const prev = d.previousYtd * prevPrice + prevFeeY * ((eP - sP) / lenP);
-      if (prev > 0) costPct = (cur - prev) / prev * 100;
-    }
-    const kwhPct = (d.currentCmp != null && d.previousYtd > 0)
-      ? (d.currentCmp - d.previousYtd) / d.previousYtd * 100 : null;
-
-    // Monatswerte in Euro. Monate ohne Tageswerte bleiben leer, statt nur
-    // die Grundgebuehr als Balken zu zeigen.
-    const kC = new Array(12).fill(null), kP = new Array(12).fill(null);
-    for (const [ms, v] of d.days || []) {
-      let m = lutarymMonthOf(bC, ms);
-      if (m >= 0) { if (ms <= at) kC[m] = (kC[m] ?? 0) + v; continue; }
-      m = lutarymMonthOf(bP, ms);
-      if (m >= 0) kP[m] = (kP[m] ?? 0) + v;
-    }
-    const curMonth = lutarymMonthOf(bC, at);
-    const monthCur = kC.map((k, m) => (k == null || m > curMonth) ? null
-      : k * price + feeY * ((Math.min(bC[m + 1], at) - bC[m]) / lenC));
-    const monthPrev = kP.map((k, m) => k == null ? null
-      : k * prevPrice + prevFeeY * ((bP[m + 1] - bP[m]) / lenP));
-
-    // Abschlag: bezahlt gegen aufgelaufen im Abrechnungsjahr. Gezaehlt wird
-    // je angefangenem Monat ab dem Abrechnungsbeginn. Aufgelaufen ist die
-    // Energie seit Abrechnungsbeginn zum aktuellen Preis plus die anteilige
-    // Grundgebuehr.
-    let pay = null;
-    const amount = cfg.monthly_payment;
-    if (!feedin && amount > 0) {
-      const w = lutarymWall(at, tz);
-      const m0 = (cfg.billing_start_month || 1) - 1;
-      const y0 = w.mo >= m0 ? w.y : w.y - 1;
-      const start = lutarymAt(tz, y0, m0, 1);
-      const end = lutarymAt(tz, y0 + 1, m0, 1);
-      const months = (w.y - y0) * 12 + (w.mo - m0) + 1;
-      let kwh = 0;
-      for (const [ms, v] of d.days || []) if (ms >= start && ms <= at) kwh += v;
-      const accrued = kwh * price + feeY * ((at - start) / (end - start));
-      const paid = months * amount;
-      pay = { amount, perYear: amount * 12, months, paid, accrued, saldo: paid - accrued, start, m0 };
-    }
-    // Bezugslinie im Diagramm: der Abschlag, bei der Einspeisung die
-    // monatliche Einzahlung (Verguetung bisher geteilt durch 12).
-    const ref = feedin ? (total / 12) : (amount > 0 ? amount : null);
-    return { feedin, year, at, total, energy, fee, costPct, kwhPct, monthCur, monthPrev, curMonth, ref, pay };
-  }
-
-  // Monatsbalken: Vorjahr grau links, laufendes Jahr in der Kartenfarbe
-  // rechts, die Bezugslinie gestrichelt. Je Monat eine unsichtbare Flaeche
-  // mit Hinweis.
-  _ovChart(M, accent) {
-    const hass = this._hass;
-    const lang = lutarymLang(hass);
-    const cur = M.monthCur, prev = M.monthPrev;
-    const W = Math.max(220, Math.round((this._width || 420) - 38));
-    const H = 156, T = 8, B = 20, R = 2;
-    const vals = [...cur, ...prev].filter(v => v != null && v > 0);
-    if (M.ref != null && M.ref > 0) vals.push(M.ref);
-    const maxV = vals.length ? Math.max(...vals) : 1;
-    const step = lutarymNiceStep(maxV / 3);
-    const top = Math.max(step, Math.ceil(maxV / step - 1e-9) * step);
-    const dec = step >= 1 ? 0 : (step >= 0.1 ? 1 : 2);
-    const ticks = [];
-    for (let i = 0; i * step <= top + step / 2; i++) ticks.push(i * step);
-    const labels = ticks.map(v => lutarymFmt(hass, v, dec, dec));
-    const L = Math.max(24, Math.max(...labels.map(l => l.length)) * 6 + 10);
-    const pw = W - L - R, ph = H - T - B, band = pw / 12;
-    const y = v => T + ph - (Math.max(0, v) / top) * ph;
-    const names = W < 340 ? MONTHS_INITIAL[lang] : MONTHS_ABBR[lang];
-    const full = MONTHS_ABBR[lang];
-    const hasPrev = prev.some(v => v != null);
-    const bw = Math.max(3, Math.min(9, band * 0.31)), gap = 2;
-    const r = Math.min(3, bw / 2);
-    const bar = (x, v, fill, extra = '') => {
-      const h = Math.max(1.5, y(0) - y(v));
-      const yt = y(0) - h, yb = y(0);
-      const rr = Math.min(r, h);
-      return `<path d="M${x.toFixed(1)},${yb.toFixed(1)}V${(yt + rr).toFixed(1)}Q${x.toFixed(1)},${yt.toFixed(1)} ${(x + rr).toFixed(1)},${yt.toFixed(1)}H${(x + bw - rr).toFixed(1)}Q${(x + bw).toFixed(1)},${yt.toFixed(1)} ${(x + bw).toFixed(1)},${(yt + rr).toFixed(1)}V${yb.toFixed(1)}Z" fill="${fill}"${extra}/>`;
-    };
-    const money = v => `${lutarymFmt(hass, v, 2, 2)} ${lutarymEsc(this._config.currency || 'EUR')}`;
-    let s = '';
-    ticks.forEach((v, i) => {
-      const yy = y(v).toFixed(1);
-      s += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="var(--divider-color, rgba(128,128,128,.25))" stroke-width="1"${v === 0 ? '' : ' stroke-opacity=".6"'}/>`;
-      s += `<text x="${L - 7}" y="${(+yy + 3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="var(--secondary-text-color)">${labels[i]}</text>`;
-    });
-    let hits = '';
-    for (let m = 0; m < 12; m++) {
-      const cx = L + band * m + band / 2;
-      if (prev[m] != null && prev[m] > 0) s += bar(cx - gap / 2 - bw, prev[m], LUT_OV_PREV_COLOR);
-      if (cur[m] != null && cur[m] > 0) {
-        const x = hasPrev ? cx + gap / 2 : cx - bw / 2;
-        s += bar(x, cur[m], accent, m === M.curMonth ? ' fill-opacity=".6"' : '');
-      }
-      s += `<text x="${cx.toFixed(1)}" y="${H - 5}" text-anchor="middle" font-size="10" fill="var(--secondary-text-color)">${names[m]}</text>`;
-      const parts = [];
-      if (cur[m] != null) parts.push(`${full[m]} ${M.year}: ${money(cur[m])}`);
-      if (prev[m] != null) parts.push(`${full[m]} ${M.year - 1}: ${money(prev[m])}`);
-      if (parts.length) {
-        hits += `<rect class="lut-tt" data-tooltip="${EnergyChartsByLutarym.escAttr(parts.join(', '))}" x="${(L + band * m).toFixed(1)}" y="${T}" width="${band.toFixed(1)}" height="${ph.toFixed(1)}" fill="transparent"/>`;
-      }
-    }
-    if (M.ref != null && M.ref > 0) {
-      const yr = y(M.ref).toFixed(1);
-      s += `<line x1="${L}" x2="${W - R}" y1="${yr}" y2="${yr}" stroke="var(--primary-text-color)" stroke-opacity=".7" stroke-width="1.5" stroke-dasharray="5 4"/>`;
-    }
-    return { svg: `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;height:auto" role="img" aria-label="${lutarymEsc(presetInfo(hass, this._config.card_type).title)}">${s}${hits}</svg>`, hasPrev };
-  }
-
-  _renderOverview() {
-    const hass = this._hass;
-    const cfg  = this._config;
-    const data = this._overviewData;
-    // Freitextfelder werden per Template-String ins Markup geschrieben -
-    // ohne Escaping zerlegt ein "&" oder "<" im Titel die Karte.
-    const currency = lutarymEsc(cfg.currency || 'EUR');
-    const feedin = cfg.direction === 'feedin';
-    const titleText = lutarymEsc(cfg.title ?? presetInfo(hass, cfg.card_type).title);
-    const accent = this._preset?.color || '#0ea5e9';
-    const NB = ' ';
-    const money = v => `${this._ovFmt(v, 2)}${NB}${currency}`;
-    const kwh = v => `${this._ovFmt(v, 0, 1)}${NB}kWh`;
-    // Pfeil, Betrag und Bewertung: mehr Kosten oder weniger Einnahmen sind
-    // ungünstig (rot), das Gegenteil günstig (grün).
-    const delta = v => {
-      if (Math.abs(v) < 0.05) return `<span>±${NB}${this._ovFmt(0, 1)}${NB}%</span>`;
-      const up = v > 0;
-      const good = feedin ? up : !up;
-      return `<span class="${good ? 'good' : 'bad'}">${up ? '▲' : '▼'}${NB}${this._ovFmt(Math.abs(v), 1)}${NB}%</span>`;
-    };
-
-    let inner;
-    if (!cfg.energy_entity) {
-      inner = `<div class="ov-hero">…</div><div class="ov-lab">${t(hass, 'notConfigured')}</div>`;
-    } else if (!data) {
-      inner = `<div class="ov-hero">…</div><div class="ov-lab">${t(hass, 'ovLoadingData')}</div>`;
-    } else if (data.error) {
-      inner = `<div class="ov-hero">!</div><div class="ov-lab">${lutarymEsc(data.error)}</div>`;
-    } else {
-      const M = this._ovModel();
-      const year = M.year;
-      const top = `<div class="ov-top">
-          <div class="ov-main">
-            <div class="ov-lab">${t(hass, feedin ? 'ofRevenueLabel' : 'ovCostLabel', { year })}</div>
-            <div class="ov-hero">${money(M.total)}</div>
-          </div>
-          ${M.costPct != null ? `<div class="ov-delta"><div class="ov-dv">${delta(M.costPct)}</div><div class="ov-dn">${t(hass, 'ovVsPrevPeriod', { year: year - 1 })}</div></div>` : ''}
-        </div>`;
-      const ch = this._ovChart(M, accent);
-      const legend = `<div class="ov-legend">
-          <span><i class="ov-sw" style="background:${accent}"></i>${year}</span>
-          ${ch.hasPrev ? `<span><i class="ov-sw" style="background:${LUT_OV_PREV_COLOR}"></i>${year - 1}</span>` : ''}
-          ${M.ref != null && M.ref > 0 ? `<span><i class="ov-dash"></i>${t(hass, feedin ? 'ofLegendMonthly' : 'ovLegendPayment', { amount: money(M.ref) })}</span>` : ''}
-        </div>`;
-
-      let payment = '';
-      if (M.pay) {
-        const P = M.pay;
-        const due = P.saldo < -0.005;
-        let since = '';
-        if (P.m0 !== 0) {
-          let label;
-          try {
-            label = new Intl.DateTimeFormat(lutarymLang(hass), { month: 'long', year: 'numeric', timeZone: lutarymServerTz(hass) || undefined }).format(new Date(P.start));
-          } catch (e) {
-            label = new Intl.DateTimeFormat(lutarymLang(hass), { month: 'long', year: 'numeric' }).format(new Date(P.start));
-          }
-          since = `<div class="ov-cap">${t(hass, 'ovBillingFrom', { month: lutarymEsc(label) })}</div>`;
-        }
-        payment = `<div class="ov-div"></div>
-          <div class="ov-h2"><b>${t(hass, 'ovPaymentHead', { amount: money(P.amount) })}</b><span>${t(hass, 'ovPaymentYear', { amount: money(P.perYear) })}</span></div>
-          ${since}
-          <div class="ov-cols">
-            <div><div class="ov-cl">${P.months === 1 ? t(hass, 'ovPaidOne') : t(hass, 'ovPaidMany', { n: P.months })}</div><div class="ov-cv">${money(P.paid)}</div></div>
-            <div><div class="ov-cl">${t(hass, 'ovAccrued')}</div><div class="ov-cv">${money(P.accrued)}</div></div>
-            <div class="r ${due ? 'bad' : 'good'}"><div class="ov-cl"><ha-icon class="ov-ic" icon="${due ? 'mdi:alert-circle-outline' : 'mdi:check-circle-outline'}"></ha-icon>${t(hass, due ? 'ovBalanceDue' : 'ovBalanceCredit')}</div><div class="ov-cv">${money(Math.abs(P.saldo))}</div></div>
-          </div>`;
-      }
-
-      const prevText = (data.previous !== null && data.previous > 0) ? kwh(data.previous) : '–';
-      const pair = `<div class="ov-div"></div>
-        <div class="ov-pair">
-          <div><div class="ov-cl">${t(hass, feedin ? 'ofFeedinLabel' : 'ovConsumptionLabel', { year })}</div>
-            <div class="ov-pv">${kwh(data.current)}${M.kwhPct != null ? `<span class="d">${delta(M.kwhPct)}</span>` : ''}</div></div>
-          <div class="r"><div class="ov-cl">${t(hass, 'ovPreviousYearLabel', { year: year - 1 })}</div><div class="ov-pv">${prevText}</div></div>
-        </div>`;
-      const note = data.partialYear
-        ? `<div class="ov-note">${t(hass, feedin ? 'ofPartialYearNote' : 'ovPartialYearNote')}</div>` : '';
-      inner = `${top}<div class="ov-chart">${ch.svg}</div>${legend}${payment}${pair}${note}`;
-    }
-
-    this.shadowRoot.innerHTML = `
-      <style>
-        /* Keine feste Hoehe und kein min-height:100%: dieses Preset meldet
-           rows:auto und bestimmt seine Hoehe aus dem Inhalt. Haengt die
-           Hoehe des Rahmens umgekehrt am Inhalt - etwa in einer Vorschau -,
-           triebe sich die Karte mit einer Prozenthoehe selbst nach oben. */
-        :host { display:block; width:100%; box-sizing:border-box; ${this._appearanceCSSVars()} }
-        ha-card { width:100%; box-sizing:border-box; padding:16px 18px; }
-        .ov-title { font-size:${cfg.titleFontSize}px; font-weight:500; color:var(--secondary-text-color); margin-bottom:12px; }
-        .ov-top { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; }
-        .ov-main { min-width:0; }
-        .ov-lab { font-size:.8rem; color:var(--secondary-text-color); }
-        .ov-hero { font-size:2rem; font-weight:600; line-height:1.1; margin-top:3px; letter-spacing:-.01em; color:var(--primary-text-color); font-variant-numeric:tabular-nums; white-space:nowrap; }
-        .ov-delta { text-align:right; padding-top:18px; flex:0 1 auto; min-width:0; }
-        .ov-dv { font-size:1.15rem; font-weight:600; line-height:1.1; font-variant-numeric:tabular-nums; white-space:nowrap; }
-        .ov-dn { font-size:.72rem; color:var(--secondary-text-color); margin-top:3px; }
-        .good { color:var(--success-color, #2e7d32); }
-        .bad { color:var(--error-color, #c62828); }
-        .ov-chart { margin:14px 0 2px; }
-        .ov-legend { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:.75rem; color:var(--secondary-text-color); margin-top:4px; }
-        .ov-legend span { display:inline-flex; align-items:center; gap:6px; }
-        .ov-sw { width:10px; height:10px; border-radius:2px; display:inline-block; }
-        .ov-dash { width:16px; height:0; border-top:1.5px dashed var(--primary-text-color); opacity:.7; display:inline-block; }
-        .ov-div { height:1px; background:var(--divider-color, rgba(128,128,128,.2)); margin:14px 0; }
-        .ov-h2 { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:4px 12px; font-size:.9rem; margin-bottom:10px; }
-        .ov-h2 b { font-weight:500; color:var(--primary-text-color); }
-        .ov-h2 span { color:var(--secondary-text-color); font-size:.8rem; }
-        .ov-cap { font-size:.75rem; color:var(--secondary-text-color); margin:-4px 0 10px; }
-        .ov-cols { display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px 14px; }
-        .ov-cl { font-size:.75rem; color:var(--secondary-text-color); display:flex; align-items:center; gap:5px; white-space:nowrap; min-height:16px; }
-        .ov-cv { font-size:1.05rem; font-weight:600; margin-top:4px; white-space:nowrap; font-variant-numeric:tabular-nums; color:var(--primary-text-color); }
-        .ov-cols .r { text-align:right; }
-        .ov-cols .r .ov-cl, .ov-pair .r .ov-cl { justify-content:flex-end; }
-        .ov-cols .bad .ov-cl, .ov-cols .bad .ov-cv { color:var(--error-color, #c62828); }
-        .ov-cols .good .ov-cl, .ov-cols .good .ov-cv { color:var(--success-color, #2e7d32); }
-        .ov-ic { --mdc-icon-size:16px; width:16px; height:16px; flex:none; }
-        .ov-pair { display:flex; justify-content:space-between; align-items:flex-end; gap:14px; }
-        .ov-pv { font-size:1.05rem; font-weight:600; margin-top:3px; white-space:nowrap; font-variant-numeric:tabular-nums; color:var(--primary-text-color); }
-        .ov-pv .d { font-size:.85rem; margin-left:8px; }
-        .ov-pair .r { text-align:right; }
-        .ov-pair .r .ov-pv { font-weight:500; color:var(--secondary-text-color); }
-        .ov-note { font-size:.75rem; color:var(--secondary-text-color); margin-top:8px; font-style:italic; }
-        ${LUT_TOOLTIP_CSS}
-      </style>
-      <ha-card>
-        <div class="ov-title">${titleText}</div>
-        ${inner}
-        <div class="lut-tooltip" id="lutTooltip"></div>
-      </ha-card>`;
-    this._attachTooltipHandlers();
-  }
 
   _renderBilling() {
     const hass = this._hass;
@@ -3823,9 +3133,10 @@ class EnergyChartsByLutarym extends HTMLElement {
 
     this.shadowRoot.innerHTML = `
       <style>
-        /* Hoehe aus dem Inhalt (rows:auto), wie overview und rooms. */
+        /* Feste Hoehe wie alle Kartentypen; passt der Inhalt auf sehr
+           schmalen Karten nicht, rollt er innerhalb der Karte. */
         :host { display:block; width:100%; box-sizing:border-box; ${this._appearanceCSSVars()} }
-        ha-card { width:100%; box-sizing:border-box; padding:16px 18px; }
+        ha-card { width:100%; height:${this._cardHeight()}px; box-sizing:border-box; padding:16px 18px; overflow-y:auto; }
         .bl-title { font-size:${cfg.titleFontSize}px; font-weight:600; letter-spacing:.03em; text-transform:uppercase; color:var(--secondary-text-color); }
         .bl-sub { font-size:.78rem; color:var(--secondary-text-color); margin:3px 0 14px; }
         .bl-msg { font-size:.9rem; color:var(--secondary-text-color); padding:14px 0 4px; }
@@ -4015,25 +3326,21 @@ class EnergyChartsByLutarym extends HTMLElement {
 
     this.shadowRoot.innerHTML = `
       <style>
-        /* Keine feste Hoehe: overview und rooms bestimmen ihre Hoehe aus
-           dem Inhalt, passend zu rows:'auto'. min-height fuellt den Platz,
-           wenn doch eine feste Zeilenzahl vorgegeben ist, statt den Inhalt
-           abzuschneiden. */
         :host { display:block; width:100%; box-sizing:border-box; ${this._appearanceCSSVars()} }
-        ha-card { width:100%; box-sizing:border-box; padding:16px 18px; }
-        /* Kein min-height:100%. Diese beiden Presets melden rows:auto,
-           bestimmen ihre Hoehe also aus dem Inhalt. Haengt die Hoehe des
-           Rahmens umgekehrt am Inhalt - etwa in einer Vorschau -, dann
-           treibt sich die Karte mit min-height:100% selbst in die Hoehe. */
-        .rm-title { font-size:${cfg.titleFontSize}px; font-weight:600; letter-spacing:.03em; text-transform:uppercase; color:var(--secondary-text-color); margin-bottom:14px; }
+        /* Feste Hoehe wie alle Kartentypen. Kopf und Gesamtbalken bleiben
+           stehen, die Raumliste dazwischen rollt, wenn sie nicht passt. */
+        ha-card { width:100%; height:${this._cardHeight()}px; box-sizing:border-box; padding:16px 18px; display:flex; flex-direction:column; overflow:hidden; }
+        .rm-title, .rm-head, .rm-divider, .rm-share { flex:0 0 auto; }
+        .rm-scroll { flex:1 1 auto; min-height:0; overflow-y:auto; margin-right:-8px; padding-right:8px; scrollbar-width:thin; }
+        .rm-title { font-size:${cfg.titleFontSize}px; font-weight:600; letter-spacing:.03em; text-transform:uppercase; color:var(--secondary-text-color); margin-bottom:10px; }
         .rm-totlabel { font-size:.78rem; color:var(--secondary-text-color); margin-bottom:2px; }
-        .rm-totval { font-size:1.7rem; font-weight:600; line-height:1.05; color:var(--primary-text-color); font-variant-numeric:tabular-nums; white-space:nowrap; }
+        .rm-totval { font-size:1.45rem; font-weight:600; line-height:1.05; color:var(--primary-text-color); font-variant-numeric:tabular-nums; white-space:nowrap; }
         .rm-totunit { font-size:.8rem; color:var(--secondary-text-color); margin-left:4px; }
-        .rm-divider { height:1px; background:var(--divider-color, rgba(128,128,128,.2)); margin:14px 0; }
-        .rm-head { display:flex; gap:18px; align-items:flex-end; flex-wrap:wrap; }
+        .rm-divider { height:1px; background:var(--divider-color, rgba(128,128,128,.2)); margin:10px 0 4px; }
+        .rm-head { display:flex; gap:6px 16px; align-items:flex-end; flex-wrap:wrap; }
         .rm-headcell { display:flex; flex-direction:column; }
-        .rm-headval { font-size:1.2rem; font-weight:600; color:var(--primary-text-color); font-variant-numeric:tabular-nums; line-height:1.05; white-space:nowrap; }
-        .rm-headval-main { font-size:1.7rem; }
+        .rm-headval { font-size:1.05rem; font-weight:600; color:var(--primary-text-color); font-variant-numeric:tabular-nums; line-height:1.05; white-space:nowrap; }
+        .rm-headval-main { font-size:1.45rem; }
         /* Ein Raster ueber die Raumzeilen. Bei einer Spalte verhaelt es
            sich wie die bisherige Liste. */
         /* Eine Zeile je Raum: Name links, Zahlen rechts, der Balken als
@@ -4057,7 +3364,7 @@ class EnergyChartsByLutarym extends HTMLElement {
         .rm-empty { color:var(--secondary-text-color); font-size:.9rem; padding:8px 0; }
         /* Gesamtbalken ganz unten: ein Streifen ueber die volle Breite,
            je Raum ein Segment in eigener Farbe. */
-        .rm-share { margin-top:14px; padding-top:14px; border-top:1px solid var(--divider-color, rgba(128,128,128,.2)); }
+        .rm-share { margin-top:8px; padding-top:10px; border-top:1px solid var(--divider-color, rgba(128,128,128,.2)); }
         .rm-sharebar { display:flex; height:12px; border-radius:6px; overflow:hidden; background:var(--divider-color, rgba(128,128,128,.2)); }
         .rm-seg { height:100%; min-width:1px; }
         .rm-legend { display:flex; flex-wrap:wrap; gap:5px 14px; margin-top:10px; }
@@ -4072,8 +3379,8 @@ class EnergyChartsByLutarym extends HTMLElement {
           ${splitHtml}
         </div>
         <div class="rm-divider"></div>
-        <div class="rm-rows">${rowsHtml}</div>
-        ${otherHtml}
+        <div class="rm-scroll"><div class="rm-rows">${rowsHtml}</div>
+        ${otherHtml}</div>
         ${shareHtml}
       </ha-card>`;
   }
@@ -4217,7 +3524,6 @@ class EnergyChartsByLutarym extends HTMLElement {
     const xOf = m => pad.left + m * slotW + slotW / 2;
     const yOf = v => pad.top + plotH - (Math.min(Math.max(v, 0), maxVal) / maxVal) * plotH;
     const valOf = v => v == null ? null : (rangeMode ? (v.mean ?? null) : v);
-    const fmtVal = v => `${this._num(v, this._preset.decimals ?? 0)}${this._preset.valueSuffix}`;
     const smooth = pts => pts.map((p, i) => {
       if (!i) return `M${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
       const q = pts[i - 1], mx = ((q.x + p.x) / 2).toFixed(1);
@@ -4270,7 +3576,7 @@ class EnergyChartsByLutarym extends HTMLElement {
       bars += `<circle ${NP} cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.5" fill="${lineColor}" stroke="var(--card-background-color, #1c1c1c)" stroke-width="2"/>`;
       if (this._config.showValues && fVal > 0) {
         const lab = this._formatValue(curVal);
-        const fs = Math.max(fVal + 2, 10);
+        const fs = Math.max(fVal + 2, 11);
         const bw = lab.length * fs * 0.6 + 12, bh = fs + 8;
         let bx = Math.min(Math.max(cx - bw / 2, pad.left), pad.left + plotW - bw);
         let by = cy - bh - 8;
@@ -4291,12 +3597,6 @@ class EnergyChartsByLutarym extends HTMLElement {
       seg.forEach(p => {
         if (p.m === currentMonth) return;
         bars += `<circle ${NP} cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.6" fill="var(--card-background-color, #1c1c1c)" stroke="${lineColor}" stroke-width="1.6"/>`;
-        const lw = fmtVal(p.v).length * fVal * 0.6;
-        const hitsBubble = bubble && p.x + lw / 2 > bubble.x1 && p.x - lw / 2 < bubble.x2
-          && p.y - 7 > bubble.y1 && p.y - 7 - fVal < bubble.y2;
-        if (this._config.showValues && fVal > 0 && px >= 300 && !rangeMode && !hitsBubble) {
-          valLabels += `<text ${NP} x="${p.x.toFixed(1)}" y="${(p.y - 7).toFixed(1)}" text-anchor="middle" font-size="${fVal}" fill="var(--secondary-text-color)">${fmtVal(p.v)}</text>`;
-        }
       });
     });
 
@@ -4354,7 +3654,7 @@ class EnergyChartsByLutarym extends HTMLElement {
       });
     }
 
-    const unitLabel = `<text x="${(pad.left - 6).toFixed(1)}" y="${(pad.top - 10).toFixed(1)}" text-anchor="end" font-size="${fAxis}" fill="var(--secondary-text-color)" opacity="0.8">${this._preset.unit}</text>`;
+    const unitLabel = `<text x="${(pad.left - 6).toFixed(1)}" y="${(pad.top - 13).toFixed(1)}" text-anchor="end" font-size="${fAxis}" fill="var(--secondary-text-color)" opacity="0.8">${this._preset.unit}</text>`;
 
     // Right axis — shared by the installed-capacity line and the peak-power
     // ticks. Unit label follows kWp when a capacity is configured (that's
@@ -4364,7 +3664,7 @@ class EnergyChartsByLutarym extends HTMLElement {
     const rightUnit = hasTemperature ? '°C'
       : (kwp != null ? t(this._hass, 'unitKwp') : (hasDistance ? 'km' : 'kW'));
     const unitLabelRight = showRightAxis
-      ? `<text x="${(pad.left + plotW + 4).toFixed(1)}" y="${(pad.top - 10).toFixed(1)}" text-anchor="start" font-size="${fAxis}" fill="var(--secondary-text-color)">${rightUnit}</text>`
+      ? `<text x="${(pad.left + plotW + 4).toFixed(1)}" y="${(pad.top - 13).toFixed(1)}" text-anchor="start" font-size="${fAxis}" fill="var(--secondary-text-color)">${rightUnit}</text>`
       : '';
     if (kwp != null) {
       const yKwp = yForRight(Math.min(kwp, rightMax));
@@ -4600,19 +3900,6 @@ class EnergyChartsByLutarym extends HTMLElement {
 
   // ── Kopf der Diagrammkarten (seit 2.12.0, Stil der Abrechnungskarte) ──
 
-  _tileBg() {
-    const a = this._config.appearance;
-    return a === 'light' ? 'rgba(0,0,0,.045)'
-      : a === 'dark' ? 'rgba(255,255,255,.05)'
-      : 'var(--secondary-background-color, rgba(128,128,128,.08))';
-  }
-
-  // Zwei Kacheln (laufendes Jahr, Vorjahr) ab 300px Breite, sonst eine.
-  _tileCount(px) {
-    const n = this._seriesYears?.length || ((this._config.yearsBack ?? 1) + 1);
-    return n > 1 && (px === 0 || px >= 300) ? 2 : 1;
-  }
-
   // Abweichung des laufenden Jahres zum Vorjahr. Summen-Vorlagen
   // vergleichen mit dem gleichen Zeitraum des Vorjahres (der laufende
   // Monat anteilig), Durchschnitte mit dem Vorjahreswert. Prozent-Vorlagen
@@ -4657,74 +3944,28 @@ class EnergyChartsByLutarym extends HTMLElement {
     return { txt, cls, label, tip };
   }
 
-  _chartHeader(currentMonth, px) {
-    const hass = this._hass;
+  // Eine schmale Zeile unter dem Titel: Jahreswert des laufenden Jahres
+  // mit Abweichung, danach die Vorjahre. Ersetzt in 2.12.1 die Kacheln,
+  // die zu viel Hoehe brauchten.
+  _chartSummary(currentMonth, px) {
     const years = this._seriesYears || [];
     const L = years.length - 1;
-    const isAvg = this._preset.aggregate === 'avg';
-    const unit = this._preset.unit;
-    const dec = this._preset.decimals ?? (isAvg ? 1 : 0);
-    const rangeMode = this._isRangeMode();
-    const big = v => {
-      const m = (v != null && typeof v === 'object') ? v.mean : v;
-      if (m == null) return `<span class="ch-val">–</span>`;
-      return `<span class="ch-val">${this._num(m, dec)}</span>${unit ? `<span class="ch-unit">${unit}</span>` : ''}`;
-    };
-    const label = y => t(hass, isAvg ? 'chAvg' : 'chSum', { y });
+    if (L < 0) return '';
     const sumOf = idx => this._summary(this._seriesData[idx] || [], idx);
-    const cur = sumOf(L);
-
-    const older = years.slice(0, Math.max(0, L - 1)).reverse();
-    const sub = L > 0
-      ? t(hass, 'chCompare', { y: years[L], p: years.slice(0, L).reverse().join(', ') })
-      : String(years[L] ?? '');
-
     const dl = this._yearDelta(currentMonth);
-    let curLine = dl ? `<div class="ch-dl ${dl.cls}"${dl.tip ? ` title="${lutarymEsc(dl.tip)}"` : ''}>${dl.txt} ${lutarymEsc(dl.label)}</div>` : '';
-    if (rangeMode && cur && cur.min != null && cur.max != null) {
-      const sfx = this._preset.valueSuffix;
-      curLine += `<div class="ch-dl">${lutarymEsc(t(hass, 'chRange', { min: this._num(cur.min, 0) + sfx, max: this._num(cur.max, 0) + sfx }))}</div>`;
+    const cur = `<span class="ch-it"><span class="dot" style="background:${this._config.color}"></span>${years[L]}: <strong>${this._formatSummary(sumOf(L))}</strong>`
+      + (dl ? ` <span class="ch-dl ${dl.cls}" title="${lutarymEsc(dl.tip || dl.label)}">${dl.txt}</span>` : '') + `</span>`;
+    const prev = [];
+    for (let i = L - 1; i >= 0; i--) {
+      prev.push(`<span class="ch-it"><span class="dot" style="background:${this._seriesColor(i, L + 1)}"></span>${years[i]}: ${this._formatSummary(sumOf(i))}</span>`);
     }
-    const curTile = `<div class="ch-tile">
-        <div class="ch-th"><span>${lutarymEsc(label(years[L]))}</span><span class="ch-badge solid">${t(hass, 'chLive')}</span></div>
-        <div class="ch-vl">${big(cur)}</div>${curLine}
-      </div>`;
-    let prevTile = '';
-    if (this._tileCount(px) === 2) {
-      const olderTxt = older.map(y => `${y}: ${this._formatSummary(sumOf(years.indexOf(y)))}`).join(' · ');
-      prevTile = `<div class="ch-tile prev">
-          <div class="ch-th"><span>${lutarymEsc(label(years[L - 1]))}</span><span class="ch-badge">${t(hass, 'chPrev')}</span></div>
-          <div class="ch-vl">${big(sumOf(L - 1))}</div>
-          <div class="ch-dl">${lutarymEsc(olderTxt || t(hass, 'chFullYear'))}</div>
-        </div>`;
-    }
-    return `<div class="ch-sub">${lutarymEsc(sub)}</div><div class="ch-tiles">${curTile}${prevTile}</div>`;
-  }
-
-  // Jahresbalken unter dem Diagramm (nur Summen-Vorlagen mit Vorjahr):
-  // wie weit das laufende Jahr im Vergleich zum ganzen Vorjahr ist.
-  _hasYearBar(px) {
-    const n = this._seriesYears?.length || ((this._config.yearsBack ?? 1) + 1);
-    return this._preset.aggregate !== 'avg' && n > 1 && (px === 0 || px >= 280);
-  }
-
-  _yearBar(px) {
-    if (!this._hasYearBar(px)) return '';
-    const years = this._seriesYears || [];
-    const L = years.length - 1;
-    const cur = this._summary(this._seriesData[L] || [], L);
-    const prev = this._summary(this._seriesData[L - 1] || [], L - 1);
-    if (cur == null || !(prev > 0)) return '';
-    const r = cur / prev;
-    return `<div class="ch-yb"><div class="ch-prog"><div class="ch-fill" style="width:${(Math.min(1, Math.max(0, r)) * 100).toFixed(2)}%"></div></div>
-      <div class="ch-pl"><span>${lutarymEsc(t(this._hass, 'chYear', { y: years[L] }))}</span><span>${lutarymEsc(t(this._hass, 'chOfPrev', { pct: this._num(r * 100, 1), y: years[L - 1] }))}</span></div></div>`;
+    return `<div class="ch-sum">${cur}${prev.join('')}</div>`;
   }
 
   // ── Render ────────────────────────────────────────────────────────────
 
   _render() {
     if (!this._config) return;
-    if (this._isOverview) return this._renderOverview();
     if (this._isRooms) return this._renderRooms();
     if (this._isBilling) return this._renderBilling();
     const hass = this._hass;
@@ -4745,9 +3986,8 @@ class EnergyChartsByLutarym extends HTMLElement {
       body = `<div class="error">${lutarymEsc(t(hass, 'error', { msg: this._error }))}</div>`;
     } else {
       body = `
-        ${this._chartHeader(currentMonth, px)}
+        ${this._chartSummary(currentMonth, px)}
         <div class="chart-wrap">${this._buildChart(currentMonth)}</div>
-        ${this._yearBar(px)}
       `;
     }
 
@@ -4763,7 +4003,7 @@ class EnergyChartsByLutarym extends HTMLElement {
         }
         ha-card {
           width: 100%;
-          height: 100%;
+          height: ${this._cardHeight()}px;
           display: flex;
           flex-direction: column;
           box-sizing: border-box;
@@ -4779,26 +4019,13 @@ class EnergyChartsByLutarym extends HTMLElement {
           flex-shrink: 0;
           min-width: 0;
         }
-        .ch-sub { font-size: 12.5px; color: var(--secondary-text-color); padding: 3px 18px 0; }
-        .ch-tiles { display: grid; grid-template-columns: repeat(${this._tileCount(px)}, minmax(0, 1fr)); gap: 10px; padding: 12px 18px 6px; flex-shrink: 0; }
-        .ch-tile { border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; min-width: 0;
-                   background: ${this._tileBg()}; border: 1px solid transparent; }
-        .ch-tile.prev { background: transparent; border: 1px dashed var(--divider-color, rgba(128,128,128,.4)); }
-        .ch-th { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; color: var(--secondary-text-color); white-space: nowrap; }
-        .ch-th span:first-child { overflow: hidden; text-overflow: ellipsis; }
-        .ch-badge { font-size: 10.5px; line-height: 1; padding: 3px 6px; border-radius: 4px; border: 1px solid var(--divider-color, rgba(128,128,128,.4)); color: var(--secondary-text-color); white-space: nowrap; }
-        .ch-badge.solid { background: ${this._config.color}; border-color: ${this._config.color}; color: ${lutarymOnColor(this._config.color)}; font-weight: 500; }
-        .ch-vl { display: flex; align-items: baseline; gap: 4px; min-width: 0; white-space: nowrap; overflow: hidden; }
-        .ch-val { font-size: 1.45rem; font-weight: 600; line-height: 1.15; color: var(--primary-text-color); font-variant-numeric: tabular-nums; }
-        .ch-tile.prev .ch-val { color: var(--secondary-text-color); }
-        .ch-unit { font-size: 12px; color: var(--secondary-text-color); }
-        .ch-dl { font-size: 11.5px; font-weight: 500; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ch-sum { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 5px 18px 2px; font-size: 13px; color: var(--secondary-text-color); flex-shrink: 0; min-width: 0; }
+        .ch-it { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+        .ch-it strong { color: var(--primary-text-color); font-weight: 600; }
+        .ch-dl { font-size: 12px; font-weight: 600; }
         .ch-dl.good { color: var(--success-color, #22c55e); }
         .ch-dl.bad { color: var(--error-color, #ef4444); }
-        .ch-yb { padding: 0 18px 14px; flex-shrink: 0; }
-        .ch-prog { height: 8px; border-radius: 4px; background: var(--divider-color, rgba(128,128,128,.2)); overflow: hidden; }
-        .ch-fill { height: 100%; border-radius: 4px; background: ${this._config.color}; }
-        .ch-pl { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--secondary-text-color); margin-top: 6px; }
+        .dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
         .chart-wrap svg rect.lut-col:hover { fill: var(--secondary-text-color); fill-opacity: 0.08; }
         .chart-wrap {
           padding: 4px 10px 10px;
@@ -4877,77 +4104,30 @@ class EnergyChartsByLutarym extends HTMLElement {
   // wouldn't match the actually rendered height (which depends on card
   // width, title, and label font size), causing overlaps or gaps.
   _estimatedPixelHeight() {
-    // overview und rooms rendern gar kein Diagramm. Mit der Balkenformel
-    // reservierte Home Assistant fuer sie eine Hoehe, die mit der
-    // tatsaechlichen nichts zu tun hat - im Masonry-Dashboard fuehrte das
-    // zu Ueberlappungen oder grossen Luecken.
-    if (this._isOverview) {
-      // Titel, Betrag, Diagramm mit Legende, Abschlag-Block (nur mit
-      // Abschlag), Verbrauchszeile und gegebenenfalls Hinweis.
-      const cfg = this._config || {};
-      const hasPay = cfg.direction !== 'feedin' && cfg.monthly_payment > 0;
-      const since = hasPay && cfg.billing_start_month > 1 ? 18 : 0;
-      const note = this._overviewData?.partialYear ? 22 : 0;
-      return 32 + (cfg.titleFontSize || 14) * 1.3 + 12
-           + 56 + 16 + 156 + 24
-           + (hasPay ? 29 + 26 + since + 44 : 0)
-           + 29 + 44 + note;
-    }
-    if (this._isBilling) {
-      const cfg = this._config || {};
-      // Titel, Zeitraum, Kacheln, Trenner, Kennzahlen, Fortschritt, Fusszeile
-      return 32 + (cfg.titleFontSize || 14) * 1.3 + 32 + 86 + 29 + 40 + 36 + 26;
-    }
-    if (this._isRooms) {
-      const cfg = this._config || {};
-      const n = this._roomsData?.rooms?.length ?? this._effectiveRooms().length;
-      const cols = this._roomColumns();
-      // Mehrspaltig sind es weniger Zeilen, dafuer ist jede hoeher, weil
-      // der Balken unter Namen und Werten sitzt.
-      const nRows = Math.ceil(n / cols) + (cfg.total_entity && n ? 1 : 0);
-      const rowH = cols > 1 ? 46 : 32;
-      const hasSplit = !!(cfg.total_entity && cfg.pvEntity && cfg.feedinEntity);
-      // Gesamtbalken unten: Trenner, Streifen und die Legende, deren
-      // Zeilenzahl von der Kartenbreite abhaengt.
-      const perLegRow = Math.max(1, Math.floor((this._width || 400) / 110));
-      const share = n ? (28 + 12 + 10 + Math.ceil((n + 1) / perLegRow) * 18) : 0;
-      return 32 + (cfg.titleFontSize || 14) * 1.3 + 14
-           + (hasSplit ? 66 : 60) + 29 + nRows * rowH + share;
-    }
-    const px = this._width || 400;
-    const lp = this._layoutParams(px);
-    return this._nonChartOverhead(px) + lp.H;
+    return this._cardHeight();
+  }
+
+  // Hoehe jeder Karte in px: die eingestellte Zeilenzahl im Sections-
+  // Dashboard, sonst die einheitliche Standardhoehe.
+  _cardHeight() {
+    return lutarymRowsToPx(this._gridRows || LUT_CARD_ROWS);
   }
 
   getCardSize() {
     return Math.max(1, Math.ceil(this._estimatedPixelHeight() / 50));
   }
 
-  // Sections-Dashboard: Hoehe in Rasterzeilen (1 Zeile entspricht 56px).
-  //
-  // overview und rooms wachsen mit ihrem Inhalt - bei rooms haengt die
-  // Zeilenzahl an der Zahl der Raeume, die bei automatischer Erkennung
-  // erst nach dem Laden der Bereiche feststeht. Eine feste Zahl waere
-  // dann immer die von vorhin, deshalb 'auto': Home Assistant misst die
-  // tatsaechlich gerenderte Hoehe selbst. Das Balkendiagramm dagegen
-  // fuellt die vorgegebene Hoehe aus und bekommt weiter eine Zahl.
+  // Sections-Dashboard: alle Kartentypen gleich gross, 12 Spalten und
+  // LUT_CARD_ROWS Zeilen (1 Zeile entspricht 56px).
   getGridOptions() {
-    if (this._isOverview || this._isRooms || this._isBilling) {
-      return { columns: 12, rows: 'auto', min_rows: 3 };
-    }
-    const rows = Math.max(3, Math.ceil(this._estimatedPixelHeight() / 56));
-    return { columns: 12, rows, min_rows: 3 };
+    return { columns: 12, rows: LUT_CARD_ROWS, min_rows: 3 };
   }
 
   // Aeltere Home-Assistant-Versionen fragen diese Variante ab. Sie nutzt
   // eigene Schluesselnamen, ein Durchreichen von getGridOptions wuerde
   // dort nicht erkannt.
   getLayoutOptions() {
-    if (this._isOverview || this._isRooms || this._isBilling) {
-      return { grid_columns: 12, grid_rows: 'auto', grid_min_rows: 3 };
-    }
-    const rows = Math.max(3, Math.ceil(this._estimatedPixelHeight() / 56));
-    return { grid_columns: 12, grid_rows: rows, grid_min_rows: 3 };
+    return { grid_columns: 12, grid_rows: LUT_CARD_ROWS, grid_min_rows: 3 };
   }
 }
 
@@ -5295,9 +4475,6 @@ class EnergyChartsByLutarymEditor extends HTMLElement {
           // Felder darunter von der Quelle abhaengen.
           this._onFieldChange(field, newVal === 'calculated' ? null : newVal);
           this._render();
-        } else if (field === 'billing_start_month') {
-          // Januar ist der Standard und bleibt aus dem YAML draussen.
-          this._onFieldChange(field, newVal === '1' ? null : Number(newVal));
         } else {
           this._onFieldChange(field, newVal);
         }
@@ -5598,87 +4775,6 @@ class EnergyChartsByLutarymEditor extends HTMLElement {
     ));
 
     // Overview mode has its own small set of fields; render them and stop.
-    if (preset.mode === 'overview') {
-      const feedin = preset.direction === 'feedin';
-      form.appendChild(this._row(
-        t(hass, feedin ? 'editorFeedinMeter' : 'editorEnergyEntity'), null, { entity: {} },
-        'energy_entity', this._config.energy_entity,
-      ));
-      form.appendChild(this._row(
-        t(hass, 'editorTitle'),
-        t(hass, 'editorTitleHint', { title: info.title }),
-        { text: {} }, 'title', this._config.title,
-      ));
-      form.appendChild(this._numberRow(
-        t(hass, feedin ? 'editorFeedinPrice' : 'editorPrice'),
-        t(hass, feedin ? 'editorFeedinPriceHint' : 'editorPriceHint'),
-        'price_per_kwh', this._config.price_per_kwh, 0, null, false,
-        feedin ? '0.082' : '0.32', feedin ? 0.0001 : 0.01, '',
-      ));
-      // Grundgebuehr nur in Bezugsrichtung
-      if (!feedin) {
-        form.appendChild(this._sideBySide(
-          this._numberRow(t(hass, 'editorBaseFeeYearly'), null, 'base_fee_yearly',
-            this._config.base_fee_yearly, 0, null, false, t(hass, 'phBaseFeeYearly'), 0.01, ''),
-          this._numberRow(t(hass, 'editorBaseFeeMonthly'), null, 'base_fee_monthly',
-            this._config.base_fee_monthly, 0, null, false, t(hass, 'phBaseFeeMonthly'), 0.01, ''),
-        ));
-        form.appendChild(this._row(
-          t(hass, 'editorBaseFeeMode'), null,
-          { select: { mode: 'dropdown', options: [
-            { value: 'accrued', label: t(hass, 'ovModeAccrued') },
-            { value: 'full',    label: t(hass, 'ovModeFull') },
-          ] } },
-          'base_fee_mode', this._config.base_fee_mode || 'accrued',
-        ));
-        // Abschlag an den Stromanbieter und Beginn des Abrechnungsjahres.
-        // Monatsnamen in der Sprache von Home Assistant.
-        let monthNames;
-        try {
-          const f = new Intl.DateTimeFormat(lutarymLang(hass), { month: 'long', timeZone: 'UTC' });
-          monthNames = Array.from({ length: 12 }, (_, m) => f.format(new Date(Date.UTC(2024, m, 15))));
-        } catch (e) {
-          monthNames = MONTHS_ABBR[lutarymLang(hass)];
-        }
-        form.appendChild(this._numberRow(
-          t(hass, 'editorMonthlyPayment'), t(hass, 'editorMonthlyPaymentHint'),
-          'monthly_payment', this._config.monthly_payment, 0, null, false,
-          t(hass, 'phMonthlyPayment'), 0.01, '',
-        ));
-        form.appendChild(this._row(
-          t(hass, 'editorBillingStart'), t(hass, 'editorBillingStartHint'),
-          { select: { mode: 'dropdown', options: monthNames.map((n, m) => ({ value: String(m + 1), label: n })) } },
-          'billing_start_month', String(Math.round(lutarymNum(this._config.billing_start_month) ?? 1)),
-        ));
-        // Preise des Vorjahres fuer den Euro-Vergleich
-        form.appendChild(this._numberRow(
-          t(hass, 'editorPrevPrice'), t(hass, 'editorPrevPriceHint'),
-          'previous_price_per_kwh', this._config.previous_price_per_kwh, 0, null, false,
-          '0.30', 0.0001, '',
-        ));
-        form.appendChild(this._sideBySide(
-          this._numberRow(t(hass, 'editorPrevBaseFeeYearly'), null, 'previous_base_fee_yearly',
-            this._config.previous_base_fee_yearly, 0, null, false, t(hass, 'phBaseFeeYearly'), 0.01, ''),
-          this._numberRow(t(hass, 'editorPrevBaseFeeMonthly'), null, 'previous_base_fee_monthly',
-            this._config.previous_base_fee_monthly, 0, null, false, t(hass, 'phBaseFeeMonthly'), 0.01, ''),
-        ));
-      } else {
-        form.appendChild(this._numberRow(
-          t(hass, 'editorPrevFeedinPrice'), t(hass, 'editorPrevFeedinPriceHint'),
-          'previous_price_per_kwh', this._config.previous_price_per_kwh, 0, null, false,
-          '0.082', 0.0001, '',
-        ));
-      }
-      form.appendChild(this._row(
-        t(hass, 'editorCurrency'), null, { text: {} },
-        'currency', this._config.currency || 'EUR',
-      ));
-      form.appendChild(this._numberRow(
-        t(hass, 'editorPreviousYear'), t(hass, 'editorPreviousYearHint'),
-        'previous_year_kwh', this._config.previous_year_kwh, 0, null, false, t(hass, 'autoLabel'), 1, '',
-      ));
-      return;
-    }
 
     if (preset.mode === 'rooms') {
       this._renderRoomsEditor(form, hass);
@@ -6001,7 +5097,7 @@ if (!window.customCards.some(c => c && c.type === 'energy-charts-by-lutarym')) w
   type: 'energy-charts-by-lutarym',
   name: 'Energy-Charts-by-Lutarym',
   description:
-    'Monthly energy charts and overviews: self-sufficiency, consumption, PV, feed-in, wallbox, heat pump COP, battery, cost and feed-in overview, per-room energy, billing period meter readings for consumption and feed-in.',
+    'Monthly energy charts and overviews: self-sufficiency, consumption, PV, feed-in, wallbox, heat pump COP, battery, per-room energy, billing period meter readings for consumption and feed-in.',
   preview: true,
   documentationURL: 'https://github.com/Lutarym/Energy-Charts-by-Lutarym',
 });

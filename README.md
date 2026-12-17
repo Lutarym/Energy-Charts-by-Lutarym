@@ -2,34 +2,37 @@
 
 **English** · [Deutsch](README.de.md) · [Français](README.fr.md) · [日本語](README.ja.md)
 
-Version 2.12.0 · [Changelog](CHANGELOG.md)
+Version 2.13.0 · [Changelog](CHANGELOG.md)
 
 Lovelace Custom Card for Home Assistant. A single card whose behaviour is
 chosen via `card_type` in a visual configuration form. Most types draw
 monthly bar charts (current year vs. up to 3 previous years); a few draw a
-computed ratio (efficiency, self-consumption, COP), and three render a
-summary of figures instead (electricity overview and feed-in overview, each
-with monthly bars against the previous year, and per-room energy); the
-billing period cards show the meter reading at contract start and end,
+computed ratio (efficiency, self-consumption, COP), one shows the energy
+per room; the billing period cards show the meter reading at contract start and end,
 for consumption and for feed-in. The card and its editor speak four languages, English, German,
 French and Japanese, following `hass.language` automatically; any other
 language setting falls back to English.
 
 ## Look of the chart cards
 
-Since 2.12.0 the chart cards share the style of the billing period card: an
-uppercase title, two tiles at the top (the current year with a "running"
-badge and its difference to the previous year, the previous year with a
-dashed frame) and below them the year as a smooth area with a line. Previous
-years are dashed lines, the current month has a dot with a value label. For
-sums (kWh) the difference is measured against the same period of the
-previous year, and a bar at the bottom shows how far the current year has
-come compared with the whole previous year. Green means better, red worse
-(for consumption less is better; the battery shows no colour).
+Since 2.12 the chart cards use the style of the billing period card: an
+uppercase title, one compact line with the yearly value of every displayed
+year (the current year in bold with its difference to the previous year,
+green when better, red when worse; for consumption less is better, the
+battery shows no colour) and below it the year as a smooth area with a line.
+Previous years are dashed lines; only the current month carries a value
+label, all other values are read from the axes or the tooltip. For sums
+(kWh) the difference is measured against the same period of the previous
+year.
+
+All card types have the same size: 5 rows in the sections dashboard (312 px)
+and the same height in the masonry dashboard. If you resize a card in the
+sections dashboard, its row count applies. On the rooms card the room list
+scrolls when it does not fit.
 
 ## Card types
 
-There are 16 `card_type` presets. Each screenshot below shows the preset
+There are 14 `card_type` presets. Each screenshot below shows the preset
 with its default styling; every colour, title and entity can be overridden
 in the editor.
 
@@ -190,84 +193,6 @@ Default entity: `sensor.akku_ladezustand`.
 Monthly grid feed-in / export in kWh (monthly sum). This preset has **no
 default entity**: a guessed sensor name would never match a real setup, so
 the card shows a short "select an entity" hint until one is configured.
-
-### overview: Electricity Overview
-
-An overview of electricity cost and consumption for the current year:
-
-- at the top the cost so far and, next to it, by how many percent it
-  differs from the same period of the previous year (red more expensive,
-  green cheaper),
-- below it the cost per month as bars, the previous year in grey beside
-  them and the monthly payment as a dashed line,
-- with a monthly payment the payment block: payment per month and per year,
-  paid so far, accrued so far and the resulting amount due or credit so far,
-- at the bottom the consumption in kWh with the percentage against the same
-  period of the previous year, and the consumption of the full previous year.
-
-Hovering over or tapping a month shows its cost in both years.
-Configuration:
-
-- `energy_entity`: energy sensor (kWh). **Required.**
-- `price_per_kwh`: price per kWh in EUR (e.g. `0.32` for 32 ct/kWh).
-  **Required.**
-- `base_fee_yearly` or `base_fee_monthly`: base fee (use one of the two).
-- `base_fee_mode`: `accrued` (default, prorated to the elapsed part of the
-  year) or `full` (the full amount). Applies to the cost at the top; the
-  monthly bars, the cost comparison and the payment comparison always
-  prorate the base fee.
-- `monthly_payment`: the amount you pay your electricity supplier each
-  month. Without it the payment line and the payment block are left out.
-- `billing_start_month`: month in which your billing year starts, `1` to `12`
-  (default `1`, January). Only affects the payment comparison.
-- `previous_price_per_kwh`: previous year price per kWh for the cost
-  comparison. Empty means the current price.
-- `previous_base_fee_yearly` or `previous_base_fee_monthly`: previous year
-  base fee for the cost comparison. Empty means the current base fee.
-- `currency`: default `EUR`.
-- `previous_year_kwh`: optional manual override for the previous-year
-  figure. Normally auto-calculated from statistics (previous Jan 1 to
-  Dec 31); setting it disables the percentage comparisons.
-
-**Payment comparison.** Payments are counted per started month from the
-start of the billing year: with a January start there are 11 payments on
-25 November. Accrued is the consumption since the start of the billing year
-at the current price plus the prorated base fee. If more has accrued than
-was paid, the card shows the amount due so far, otherwise the credit so far.
-If the billing year does not start in January, the card names its start.
-
-**Comparison with the previous year.** Both percentages compare against the
-**same period** of the previous year, not against the full previous year,
-and over complete days: Jan 1 to yesterday against Jan 1 to the same date a
-year ago. Today has only just begun and would otherwise stand against a full
-day. If the meter only started during the previous year, both periods start
-on that calendar day, so a fresh meter does not show an increase that never
-happened. A full-year comparison would be dominated by the calendar: in
-September it would always read as a large decrease, whatever the actual
-consumption did. In euros the card prices the previous year with the
-previous year's price and base fee where given, otherwise with the current
-values; the cost percentage is then close to the kWh percentage.
-
-### overview_feedin: Feed-in Overview
-
-The same overview for the feed-in direction: the same query, the same
-calculation and the same previous-year comparison as `overview`, applied
-to the feed-in meter. Cost becomes revenue, the feed-in tariff times the
-kWh fed in this year so far, with the percentage against the same period of
-the previous year. The bars show the revenue per month, the dashed line the
-monthly payment: the revenue so far divided by 12. More feed-in is the
-better result here, so an increase is shown in green and a decrease in red.
-There is no base fee or monthly payment for the feed-in tariff, so those
-fields are not offered. Configuration:
-
-- `energy_entity`: feed-in meter (kWh). **Required.**
-- `price_per_kwh`: feed-in tariff per kWh in EUR (e.g. `0.082` for
-  8.2 ct/kWh). **Required.**
-- `previous_price_per_kwh`: previous year feed-in tariff per kWh for the
-  revenue comparison. Empty means the current tariff.
-- `currency`: default `EUR`.
-- `previous_year_kwh`: optional manual override for the previous-year
-  feed-in; setting it disables the percentage comparisons.
 
 ### rooms: Room Energy Consumption
 
@@ -464,9 +389,9 @@ browser. Numbers follow the number format in your Home Assistant profile.
 
 ```yaml
 type: custom:energy-charts-by-lutarym
-card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | overview | overview_feedin | rooms | billing | billing_feedin
+card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | rooms | billing | billing_feedin
 years_back: 2             # optional: 0 | 1 | 2 | 3 additional previous years (default: 1); bar presets only
-show_values: true         # optional: label at the current month and small values at the other months, default: true
+show_values: true         # optional: value label at the current month, default: true
 show_legend: false        # optional: small year swatches inside the chart, default: false
 y_max: null               # optional: fixed top value for the Y-axis (leave empty for automatic)
 y_headroom: 20            # optional: extra % space above the highest bar in automatic mode (default: 20)
@@ -498,25 +423,6 @@ heat_entity: sensor.heat_produced # required: thermal energy produced (kWh)
 # or take the COP from the heat pump itself:
 # cop_source: entity              # calculated (default) | entity
 # cop_entity: sensor.wp_cop       # required with cop_source: entity
-
-# --- overview only ---
-energy_entity: sensor.stromverbrauch # required
-price_per_kwh: 0.32       # required (EUR per kWh)
-base_fee_yearly: 120      # or base_fee_monthly: 10
-base_fee_mode: accrued    # accrued (prorated) | full
-monthly_payment: 175      # optional: payment to the supplier per month
-billing_start_month: 3    # optional: start of the billing year (1 to 12)
-previous_price_per_kwh: 0.30   # optional: previous year price
-previous_base_fee_monthly: 10  # optional: previous year base fee
-currency: EUR
-previous_year_kwh: 4200   # optional manual override
-
-# --- overview_feedin only ---
-energy_entity: sensor.einspeisung # required: feed-in meter (kWh)
-price_per_kwh: 0.082      # required (feed-in tariff, EUR per kWh)
-previous_price_per_kwh: 0.08   # optional: previous year tariff
-currency: EUR
-previous_year_kwh: 3900   # optional manual override
 
 # --- rooms only ---
 total_entity: sensor.grid_import  # optional
@@ -560,8 +466,6 @@ ticks on the pv preset show their own value too).
 | klima | sensor.klimaanlage | Air Conditioning | `#06b6d4` | *(none)* |
 | akku | sensor.akku_ladezustand | Battery State of Charge | `#8b5cf6` | *(none)* |
 | einspeisung | *(none)* | Grid Feed-in | `#ec4899` | *(none)* |
-| overview | *(none)* | Electricity Overview | `#0ea5e9` | `energy_entity`, `price_per_kwh` |
-| overview_feedin | *(none)* | Feed-in Overview | `#ec4899` | `energy_entity`, `price_per_kwh` |
 | rooms | *(none)* | Room Energy Consumption | `#10b981` | `rooms` list |
 | billing | *(none)* | Billing Period | `#f97316` | `contract_start` |
 | billing_feedin | *(none)* | Billing Period Feed-in | `#ec4899` | `contract_start` |

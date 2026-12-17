@@ -2,15 +2,14 @@
 
 [English](README.md) · **Deutsch** · [Français](README.fr.md) · [日本語](README.ja.md)
 
-Version 2.12.0 · [Changelog](CHANGELOG.md)
+Version 2.13.0 · [Changelog](CHANGELOG.md)
 
 Lovelace Custom Card für Home Assistant. Eine einzige Karte, deren Verhalten
 über `card_type` in einem grafischen Konfigurationsformular gewählt wird. Die
 meisten Typen zeichnen monatliche Balkendiagramme (aktuelles Jahr gegen bis zu
 3 Vorjahre), einige zeigen ein berechnetes Verhältnis (Effizienz,
-Eigenverbrauch, COP), und drei stellen stattdessen eine Übersicht in Zahlen
-dar (Stromübersicht und Einspeiseübersicht, beide mit Monatsbalken gegen das
-Vorjahr, sowie Raum-Energie); die Karten Abrechnungszeitraum zeigen
+Eigenverbrauch, COP), eine zeigt die Energie je Raum; die Karten
+Abrechnungszeitraum zeigen
 den Zählerstand zu Vertragsbeginn und -ende, für Bezug und für Einspeisung. Karte und Editor sprechen
 vier Sprachen: Englisch, Deutsch, Französisch und Japanisch. Sie folgen
 automatisch `hass.language`, jede andere Spracheinstellung fällt auf Englisch
@@ -18,19 +17,24 @@ zurück.
 
 ## Aussehen der Diagrammkarten
 
-Seit 2.12.0 haben die Diagrammkarten den Stil der Abrechnungskarte: Titel in
-Großbuchstaben, oben zwei Kacheln (laufendes Jahr mit Badge „laufend“ und
-Abweichung zum Vorjahr, Vorjahr gestrichelt umrandet) und darunter das Jahr
-als weiche Fläche mit Linie. Vorjahre sind gestrichelte Linien, der laufende
-Monat hat einen Punkt mit Wert-Label. Bei Summen (kWh) zählt die Abweichung
-gegen den gleichen Zeitraum des Vorjahres, und ein Balken unten zeigt, wie
-weit das laufende Jahr im Vergleich zum ganzen Vorjahr ist. Grün heißt
-besser, rot schlechter (bei Verbrauch ist weniger besser, der Akku bleibt
-ohne Farbe).
+Seit 2.12 haben die Diagrammkarten den Stil der Abrechnungskarte: Titel in
+Großbuchstaben, darunter eine schmale Zeile mit dem Jahreswert jedes
+angezeigten Jahres (das laufende fett mit der Abweichung zum Vorjahr, grün
+wenn besser, rot wenn schlechter; bei Verbrauch ist weniger besser, der Akku
+bleibt ohne Farbe) und darunter das Jahr als weiche Fläche mit Linie.
+Vorjahre sind gestrichelte Linien; nur der laufende Monat trägt ein
+Wert-Label, alle anderen Werte liest man an den Achsen oder im Tooltip ab.
+Bei Summen (kWh) zählt die Abweichung gegen den gleichen Zeitraum des
+Vorjahres.
+
+Alle Kartentypen sind gleich groß: 5 Zeilen im Sections-Dashboard (312 px)
+und dieselbe Höhe im Masonry-Dashboard. Zieht man eine Karte im
+Sections-Dashboard größer oder kleiner, gilt ihre Zeilenzahl. In der
+Raum-Karte rollt die Raumliste, wenn sie nicht hineinpasst.
 
 ## Kartentypen
 
-Es gibt 16 `card_type`-Vorlagen. Jeder Screenshot unten zeigt die Vorlage in
+Es gibt 14 `card_type`-Vorlagen. Jeder Screenshot unten zeigt die Vorlage in
 ihrer Standardgestaltung; Farbe, Titel und Entity lassen sich im Editor
 überschreiben.
 
@@ -201,83 +205,6 @@ Monatliche Netzeinspeisung in kWh (Monatssumme). Diese Vorlage hat **keine
 Standard-Entity**: ein geratener Sensorname würde in keiner echten Anlage
 passen, deshalb zeigt die Karte einen kurzen Hinweis "Entity auswählen", bis
 eine konfiguriert ist.
-
-### overview: Stromübersicht
-
-Eine Übersicht über Stromkosten und Verbrauch des laufenden Jahres:
-
-- oben die Stromkosten bisher und daneben, um wie viel Prozent sie vom
-  gleichen Zeitraum des Vorjahres abweichen (rot teurer, grün günstiger),
-- darunter die Kosten je Monat als Balken, das Vorjahr grau daneben und der
-  Abschlag als gestrichelte Linie,
-- mit Abschlag der Abschlag-Block: Abschlag im Monat und im Jahr, bisher
-  bezahlt, bisher aufgelaufen und daraus Nachzahlung oder Guthaben bisher,
-- unten der Verbrauch in kWh mit Prozent zum Vorjahreszeitraum und der
-  Verbrauch des ganzen Vorjahres.
-
-Fährt man über einen Monat oder tippt ihn an, zeigt ein Hinweis die Kosten
-dieses Monats in beiden Jahren. Konfiguration:
-
-- `energy_entity`: Energiesensor (kWh). **Pflicht.**
-- `price_per_kwh`: Preis pro kWh in EUR (z. B. `0.32` für 32 ct/kWh).
-  **Pflicht.**
-- `base_fee_yearly` oder `base_fee_monthly`: Grundgebühr (eines von beiden).
-- `base_fee_mode`: `accrued` (Standard, anteilig zum abgelaufenen Teil des
-  Jahres) oder `full` (der volle Betrag). Gilt für die Kosten oben;
-  Monatsbalken, Euro-Vergleich und Abschlag-Vergleich rechnen die
-  Grundgebühr immer anteilig.
-- `monthly_payment`: Abschlag, den du monatlich an deinen Stromanbieter
-  zahlst. Ohne Angabe entfallen Abschlag-Linie und Abschlag-Block.
-- `billing_start_month`: Monat, in dem dein Abrechnungsjahr beginnt, `1` bis
-  `12` (Standard `1`, Januar). Gilt nur für den Abschlag-Vergleich.
-- `previous_price_per_kwh`: Preis des Vorjahres pro kWh für den
-  Euro-Vergleich. Leer heißt: aktueller Preis.
-- `previous_base_fee_yearly` oder `previous_base_fee_monthly`: Grundgebühr
-  des Vorjahres für den Euro-Vergleich. Leer heißt: aktuelle Grundgebühr.
-- `currency`: Standard `EUR`.
-- `previous_year_kwh`: optionale manuelle Vorgabe für den Vorjahreswert.
-  Normalerweise automatisch aus der Statistik berechnet (1.1. bis 31.12. des
-  Vorjahres); wird er gesetzt, entfallen die Prozentvergleiche.
-
-**Abschlag-Vergleich.** Gezählt wird je angefangenem Monat ab Beginn des
-Abrechnungsjahres: bei Beginn im Januar sind es am 25. November 11 Abschläge.
-Aufgelaufen ist der Verbrauch seit Beginn des Abrechnungsjahres zum aktuellen
-Preis plus die anteilige Grundgebühr. Ist mehr aufgelaufen als bezahlt, steht
-dort die Nachzahlung bisher, sonst das Guthaben bisher. Beginnt das
-Abrechnungsjahr nicht im Januar, nennt die Karte den Beginn.
-
-**Vergleich mit dem Vorjahr.** Beide Prozentangaben laufen gegen den
-**gleichen Zeitraum** des Vorjahres, nicht gegen das volle Vorjahr, und über
-volle Tage: 1.1. bis gestern gegen 1.1. bis zum selben Datum vor einem Jahr.
-Der heutige Tag hat gerade erst begonnen und stünde sonst gegen einen vollen
-Tag. Beginnt der Zähler erst im Lauf des Vorjahres, starten beide Zeiträume
-an diesem Kalendertag, damit ein neuer Zähler keinen Mehrverbrauch zeigt,
-den es nicht gibt. Ein Vergleich mit dem vollen Vorjahr wäre vom Kalender
-bestimmt: im September stünde dort immer ein großes Minus, egal wie sich der
-Verbrauch entwickelt hat. In Euro rechnet die Karte das Vorjahr mit Preis und
-Grundgebühr des Vorjahres, soweit angegeben, sonst mit den aktuellen Werten;
-dann liegt die Euro-Prozentzahl nahe an der kWh-Prozentzahl.
-
-### overview_feedin: Einspeiseübersicht
-
-Dieselbe Übersicht für die Einspeiserichtung: gleiche Abfrage, gleiche
-Rechnung und gleicher Vorjahresvergleich wie bei `overview`, angewandt auf
-den Einspeisezähler. Aus Kosten werden Einnahmen, die Vergütung mal die im
-laufenden Jahr eingespeisten kWh, mit Prozent zum Vorjahreszeitraum. Die
-Balken zeigen die Vergütung je Monat, die gestrichelte Linie die monatliche
-Einzahlung: die bisherige Vergütung geteilt durch 12. Mehr Einspeisung ist
-hier das bessere Ergebnis, ein Plus erscheint deshalb grün und ein Minus
-rot. Grundgebühr und Abschlag gibt es bei der Einspeisevergütung nicht, die
-Felder dafür entfallen. Konfiguration:
-
-- `energy_entity`: Einspeisezähler (kWh). **Pflicht.**
-- `price_per_kwh`: Vergütung pro kWh in EUR (z. B. `0.082` für 8,2 ct/kWh).
-  **Pflicht.**
-- `previous_price_per_kwh`: Vergütung des Vorjahres pro kWh für den
-  Euro-Vergleich. Leer heißt: aktuelle Vergütung.
-- `currency`: Standard `EUR`.
-- `previous_year_kwh`: optionale manuelle Vorgabe für die Einspeisung des
-  Vorjahres; wird sie gesetzt, entfallen die Prozentvergleiche.
 
 ### rooms: Stromverbrauch Räume
 
@@ -479,9 +406,9 @@ deinem Home-Assistant-Profil.
 
 ```yaml
 type: custom:energy-charts-by-lutarym
-card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | overview | overview_feedin | rooms | billing | billing_feedin
+card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | rooms | billing | billing_feedin
 years_back: 2             # optional: 0 | 1 | 2 | 3 zusätzliche Vorjahre (Standard: 1); nur Balken-Vorlagen
-show_values: true         # optional: Label am laufenden Monat und kleine Werte an den übrigen Monaten, Standard: true
+show_values: true         # optional: Wert-Label am laufenden Monat, Standard: true
 show_legend: false        # optional: kleine Jahres-Marker im Diagramm, Standard: false
 y_max: null               # optional: fester oberer Wert der Y-Achse (leer lassen für automatisch)
 y_headroom: 20            # optional: zusätzlicher Platz in % über dem höchsten Balken im Automatikmodus (Standard: 20)
@@ -513,25 +440,6 @@ heat_entity: sensor.heat_produced # Pflicht: erzeugte thermische Energie (kWh)
 # oder den COP direkt von der Wärmepumpe nehmen:
 # cop_source: entity              # calculated (Standard) | entity
 # cop_entity: sensor.wp_cop       # Pflicht bei cop_source: entity
-
-# --- nur overview ---
-energy_entity: sensor.stromverbrauch # Pflicht
-price_per_kwh: 0.32       # Pflicht (EUR pro kWh)
-base_fee_yearly: 120      # oder base_fee_monthly: 10
-base_fee_mode: accrued    # accrued (anteilig) | full
-monthly_payment: 175      # optional: Abschlag pro Monat
-billing_start_month: 3    # optional: Beginn des Abrechnungsjahres (1 bis 12)
-previous_price_per_kwh: 0.30   # optional: Preis des Vorjahres
-previous_base_fee_monthly: 10  # optional: Grundgebühr des Vorjahres
-currency: EUR
-previous_year_kwh: 4200   # optionale manuelle Vorgabe
-
-# --- nur overview_feedin ---
-energy_entity: sensor.einspeisung # Pflicht: Einspeisezähler (kWh)
-price_per_kwh: 0.082      # Pflicht (Vergütung, EUR pro kWh)
-previous_price_per_kwh: 0.08   # optional: Vergütung des Vorjahres
-currency: EUR
-previous_year_kwh: 3900   # optionale manuelle Vorgabe
 
 # --- nur rooms ---
 total_entity: sensor.grid_import  # optional
@@ -575,8 +483,6 @@ die Spitzenleistungs-Striche der pv-Vorlage zeigen ebenfalls ihren Wert).
 | klima | sensor.klimaanlage | Klimaanlage | `#06b6d4` | *(keine)* |
 | akku | sensor.akku_ladezustand | Akku-Ladezustand | `#8b5cf6` | *(keine)* |
 | einspeisung | *(keine)* | PV Netz-Einspeisung | `#ec4899` | *(keine)* |
-| overview | *(keine)* | Stromübersicht | `#0ea5e9` | `energy_entity`, `price_per_kwh` |
-| overview_feedin | *(keine)* | Einspeiseübersicht | `#ec4899` | `energy_entity`, `price_per_kwh` |
 | rooms | *(keine)* | Stromverbrauch Räume | `#10b981` | Liste `rooms` |
 | billing | *(keine)* | Abrechnungszeitraum | `#f97316` | `contract_start` |
 | billing_feedin | *(keine)* | Abrechnungszeitraum Einspeisung | `#ec4899` | `contract_start` |
