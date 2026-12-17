@@ -2,7 +2,7 @@
 
 [English](README.md) · **Deutsch** · [Français](README.fr.md) · [日本語](README.ja.md)
 
-Version 2.9.0 · [Changelog](CHANGELOG.md)
+Version 2.10.0 · [Changelog](CHANGELOG.md)
 
 Lovelace Custom Card für Home Assistant. Eine einzige Karte, deren Verhalten
 über `card_type` in einem grafischen Konfigurationsformular gewählt wird. Die
@@ -10,15 +10,15 @@ meisten Typen zeichnen monatliche Balkendiagramme (aktuelles Jahr gegen bis zu
 3 Vorjahre), einige zeigen ein berechnetes Verhältnis (Effizienz,
 Eigenverbrauch, COP), und drei stellen stattdessen eine Übersicht in Zahlen
 dar (Stromübersicht und Einspeiseübersicht, beide mit Monatsbalken gegen das
-Vorjahr, sowie Raum-Energie); die Karte Abrechnungszeitraum zeigt den
-Zählerstand zu Vertragsbeginn und -ende. Karte und Editor sprechen
+Vorjahr, sowie Raum-Energie); die Karten Abrechnungszeitraum zeigen
+den Zählerstand zu Vertragsbeginn und -ende, für Bezug und für Einspeisung. Karte und Editor sprechen
 vier Sprachen: Englisch, Deutsch, Französisch und Japanisch. Sie folgen
 automatisch `hass.language`, jede andere Spracheinstellung fällt auf Englisch
 zurück.
 
 ## Kartentypen
 
-Es gibt 15 `card_type`-Vorlagen. Jeder Screenshot unten zeigt die Vorlage in
+Es gibt 16 `card_type`-Vorlagen. Jeder Screenshot unten zeigt die Vorlage in
 ihrer Standardgestaltung; Farbe, Titel und Entity lassen sich im Editor
 überschreiben.
 
@@ -409,6 +409,26 @@ price_ct_per_kwh: 32.5
 base_fee_monthly: 12.50
 ```
 
+### billing_feedin: Abrechnungszeitraum Einspeisung
+
+![Abrechnungszeitraum Einspeisung](Image/AbrechnungszeitraumEinspeisung.png)
+
+Dieselbe Karte für den Einspeisezähler: Zählerstand zu Vertragsbeginn und
+-ende, prognostizierter Endstand, Einspeisung bisher, Restlaufzeit und
+Fortschrittsbalken. Alle Optionen wie bei `billing` (`entity` ist hier der
+Einspeisezähler). Mit `price_ct_per_kwh` als Einspeisevergütung zeigt die
+mittlere Kennzahl die erwartete Vergütung des Vertragsjahres, prognostizierte
+Einspeisung × Vergütung (nach Vertragsende: die tatsächliche); einen
+Grundpreis gibt es hier nicht.
+
+```yaml
+type: custom:energy-charts-by-lutarym
+card_type: billing_feedin
+entity: sensor.einspeisung_zaehlerstand
+contract_start: 2026-03-01
+price_ct_per_kwh: 7.86
+```
+
 ## Installation über HACS
 
 1. HACS → **⋮** → Benutzerdefinierte Repositories
@@ -440,7 +460,7 @@ deinem Home-Assistant-Profil.
 
 ```yaml
 type: custom:energy-charts-by-lutarym
-card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | overview | overview_feedin | rooms | billing
+card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | overview | overview_feedin | rooms | billing | billing_feedin
 years_back: 2             # optional: 0 | 1 | 2 | 3 zusätzliche Vorjahre (Standard: 1); nur Balken-Vorlagen
 show_values: true         # optional: Zahl über jedem Balken (nicht die Achsenskala), Standard: true; Balken-Vorlagen
 show_legend: false        # optional: kleine Jahres-Marker im Diagramm, Standard: false
@@ -540,6 +560,7 @@ die Spitzenleistungs-Striche der pv-Vorlage zeigen ebenfalls ihren Wert).
 | overview_feedin | *(keine)* | Einspeiseübersicht | `#ec4899` | `energy_entity`, `price_per_kwh` |
 | rooms | *(keine)* | Stromverbrauch Räume | `#10b981` | Liste `rooms` |
 | billing | *(keine)* | Abrechnungszeitraum | `#f97316` | `contract_start` |
+| billing_feedin | *(keine)* | Abrechnungszeitraum Einspeisung | `#ec4899` | `contract_start` |
 
 Die Standard-Entities sind Platzhalter; trage im Editor deine tatsächliche
 Entity-ID ein. Vorlagen mit *(keine)* haben überhaupt keinen Standard und

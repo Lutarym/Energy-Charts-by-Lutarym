@@ -9,7 +9,8 @@
  * YAML:
  *   type: custom:energy-charts-by-lutarym
  *   card_type: energy      # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop |
- *                          # wp | klima | akku | einspeisung | overview | overview_feedin | rooms | billing
+ *                          # wp | klima | akku | einspeisung | overview | overview_feedin | rooms | billing |
+ *                          # billing_feedin
  *   contract_start: 2026-03-01 # only for "billing": reading date at contract start. The card moves
  *                          # on to the next contract year by itself; the period ends the day before the
  *                          # anniversary. entity = meter reading (kWh), live_entity = optional real-time
@@ -63,7 +64,7 @@
  * plus optional overrides can be chosen conveniently in the visual editor.
  */
 
-const CARD_VERSION = "2.9.0";
+const CARD_VERSION = "2.10.0";
 
 // ── Simple i18n helper (falls back to English) ─────────────────────────
 
@@ -237,6 +238,13 @@ const I18N = {
     blProjected: 'Projection',
     blRemaining: 'Remaining',
     blCostExpected: 'Expected cost',
+    blFeedinSoFar: 'Feed-in so far',
+    blFeedin: 'Feed-in',
+    blRevenueExpected: 'Expected revenue',
+    blRevenue: 'Revenue',
+    blRevenueTip: '{kwh} kWh × {price} ct/kWh',
+    editorBlFeedinPrice: 'Feed-in tariff (optional)',
+    editorBlFeedinPriceHint: 'Tariff per kWh in cents. The card then shows the expected feed-in revenue of the contract year (forecast feed-in × tariff).',
     blCost: 'Cost',
     blCostTip: '{kwh} kWh × {price} ct/kWh + {fee} base price',
     editorBlPrice: 'Energy price (optional)',
@@ -437,6 +445,13 @@ const I18N = {
     blConsumed: 'Verbrauch',
     blProjected: 'Hochrechnung',
     blCostExpected: 'Erwartete Kosten',
+    blFeedinSoFar: 'Einspeisung bisher',
+    blFeedin: 'Einspeisung',
+    blRevenueExpected: 'Erwartete Vergütung',
+    blRevenue: 'Vergütung',
+    blRevenueTip: '{kwh} kWh × {price} ct/kWh',
+    editorBlFeedinPrice: 'Einspeisevergütung (optional)',
+    editorBlFeedinPriceHint: 'Vergütung pro kWh in Cent. Die Karte zeigt dann die erwartete Einspeisevergütung des Vertragsjahres (prognostizierte Einspeisung × Vergütung).',
     blCost: 'Kosten',
     blCostTip: '{kwh} kWh × {price} ct/kWh + {fee} Grundpreis',
     editorBlPrice: 'Arbeitspreis (optional)',
@@ -639,6 +654,13 @@ const I18N = {
     blProjected: 'Projection',
     blRemaining: 'Reste',
     blCostExpected: 'Coût prévu',
+    blFeedinSoFar: 'Injection à ce jour',
+    blFeedin: 'Injection',
+    blRevenueExpected: 'Recette prévue',
+    blRevenue: 'Recette',
+    blRevenueTip: '{kwh} kWh × {price} ct/kWh',
+    editorBlFeedinPrice: 'Tarif de rachat (facultatif)',
+    editorBlFeedinPriceHint: 'Tarif par kWh en centimes. La carte affiche alors la recette d\'injection prévue de l\'année contractuelle (injection prévue × tarif).',
     blCost: 'Coût',
     blCostTip: '{kwh} kWh × {price} ct/kWh + {fee} abonnement',
     editorBlPrice: 'Prix de l\'énergie (facultatif)',
@@ -839,6 +861,13 @@ const I18N = {
     blConsumed: '使用量',
     blProjected: '見込み',
     blCostExpected: '見込み料金',
+    blFeedinSoFar: 'これまでの売電量',
+    blFeedin: '売電量',
+    blRevenueExpected: '見込み売電収入',
+    blRevenue: '売電収入',
+    blRevenueTip: '{kwh} kWh × {price} ct/kWh',
+    editorBlFeedinPrice: '売電単価（任意）',
+    editorBlFeedinPriceHint: '1 kWh あたりの単価（セント）。契約年の見込み売電収入（予測売電量 × 単価）を表示します。',
     blCost: '料金',
     blCostTip: '{kwh} kWh × {price} ct/kWh + 基本料金 {fee}',
     editorBlPrice: '電力量料金（任意）',
@@ -893,6 +922,7 @@ const PRESET_I18N = {
     overview_feedin: { label: 'Feed-in Overview', title: 'Feed-in Overview' },
     rooms: { label: 'Room Energy', title: 'Room Energy Consumption' },
     billing: { label: 'Billing Period', title: 'Billing Period', entityDesc: 'Electricity meter (reading in kWh)' },
+    billing_feedin: { label: 'Billing Period Feed-in', title: 'Billing Period Feed-in', entityDesc: 'Feed-in meter (reading in kWh)' },
   },
   de: {
     autarkie: { label: 'Autarkie', title: 'Autarkie', entityDesc: 'Autarkiegrad-Sensor (%)' },
@@ -910,6 +940,7 @@ const PRESET_I18N = {
     overview_feedin: { label: 'Einspeiseübersicht', title: 'Einspeiseübersicht' },
     rooms: { label: 'Raum-Energie', title: 'Stromverbrauch Räume' },
     billing: { label: 'Abrechnungszeitraum', title: 'Abrechnungszeitraum', entityDesc: 'Stromzähler (Zählerstand in kWh)' },
+    billing_feedin: { label: 'Abrechnungszeitraum Einspeisung', title: 'Abrechnungszeitraum Einspeisung', entityDesc: 'Einspeisezähler (Zählerstand in kWh)' },
   },
   fr: {
     autarkie: { label: 'Autonomie', title: 'Autonomie', entityDesc: 'Capteur de taux d\'autonomie (%)' },
@@ -927,6 +958,7 @@ const PRESET_I18N = {
     overview_feedin: { label: 'Aperçu injection', title: 'Aperçu injection' },
     rooms: { label: 'Énergie par pièce', title: 'Consommation par pièce' },
     billing: { label: 'Période de facturation', title: 'Période de facturation', entityDesc: 'Compteur électrique (index en kWh)' },
+    billing_feedin: { label: 'Période de facturation injection', title: 'Période de facturation injection', entityDesc: 'Compteur d\'injection (index en kWh)' },
   },
   ja: {
     autarkie: { label: '自給率', title: '自給率', entityDesc: '自給率センサー（%）' },
@@ -944,6 +976,7 @@ const PRESET_I18N = {
     overview_feedin: { label: '売電の概要', title: '売電の概要' },
     rooms: { label: '部屋別エネルギー', title: '部屋別の電力使用量' },
     billing: { label: '検針期間', title: '検針期間', entityDesc: '電力量計（指示数 kWh）' },
+    billing_feedin: { label: '検針期間（売電）', title: '検針期間（売電）', entityDesc: '売電量計（指示数 kWh）' },
   },
 };
 
@@ -1756,6 +1789,15 @@ const PRESETS = {
     entity: '',
     color: '#f97316',
   },
+  // Dieselbe Karte fuer den Einspeisezaehler: Staende zu Vertragsbeginn und
+  // -ende, Einspeisung bisher und die erwartete Verguetung statt Kosten.
+  // Eine Grundgebuehr gibt es bei der Einspeiseverguetung nicht.
+  billing_feedin: {
+    mode: 'billing',
+    direction: 'feedin',
+    entity: '',
+    color: '#ec4899',
+  },
 };
 
 const CARD_TYPE_KEYS = Object.keys(PRESETS);
@@ -1962,7 +2004,8 @@ class EnergyChartsByLutarym extends HTMLElement {
         priceCt: lutarymNum(config.price_ct_per_kwh),
         // Grundpreis jaehrlich oder monatlich; monatlich wird aufs Jahr
         // hochgerechnet. Sind beide gesetzt, gilt der jaehrliche.
-        baseFeeYearly: lutarymNum(config.base_fee_yearly)
+        feedin: preset.direction === 'feedin',
+        baseFeeYearly: preset.direction === 'feedin' ? null : lutarymNum(config.base_fee_yearly)
           ?? (lutarymNum(config.base_fee_monthly) != null ? lutarymNum(config.base_fee_monthly) * 12 : null),
         currency: config.currency || 'EUR',
         title: config.title, // Standardtitel erst beim Zeichnen, in der Sprache von HA
@@ -3627,18 +3670,19 @@ class EnergyChartsByLutarym extends HTMLElement {
       const cost = (hasPrice && yearKwh != null)
         ? yearKwh * (cfg.priceCt ?? 0) / 100 + (cfg.baseFeeYearly ?? 0) : null;
       const currency = lutarymEsc(cfg.currency || 'EUR');
-      const costTip = cost != null ? t(hass, 'blCostTip', {
+      const fi = cfg.feedin;
+      const costTip = cost != null ? t(hass, fi ? 'blRevenueTip' : 'blCostTip', {
         kwh: num(yearKwh), price: lutarymFmt(hass, cfg.priceCt ?? 0, 0, 2),
         fee: `${lutarymFmt(hass, cfg.baseFeeYearly ?? 0, 2, 2)}${NB}${currency}`,
       }) : '';
       const costStat = (label) => stat(label, cost != null ? lutarymFmt(hass, cost, 2, 2) : '–', currency, '', costTip);
       const stats = done
-        ? stat(t(hass, 'blConsumed'), consumed != null ? num(consumed) : '–', 'kWh', 'acc')
-          + (hasPrice ? costStat(t(hass, 'blCost'))
+        ? stat(t(hass, fi ? 'blFeedin' : 'blConsumed'), consumed != null ? num(consumed) : '–', 'kWh', 'acc')
+          + (hasPrice ? costStat(t(hass, fi ? 'blRevenue' : 'blCost'))
                       : stat(t(hass, 'blPerDay'), perDay != null ? num(perDay) : '–', 'kWh'))
           + stat(t(hass, 'blLength'), String(totalDays), t(hass, 'blDays'))
-        : stat(t(hass, 'blConsumedSoFar'), consumed != null ? num(consumed) : '–', 'kWh', 'acc')
-          + (hasPrice ? costStat(t(hass, 'blCostExpected'))
+        : stat(t(hass, fi ? 'blFeedinSoFar' : 'blConsumedSoFar'), consumed != null ? num(consumed) : '–', 'kWh', 'acc')
+          + (hasPrice ? costStat(t(hass, fi ? 'blRevenueExpected' : 'blCostExpected'))
                       : stat(t(hass, 'blPerDay'), perDay != null ? num(perDay) : '–', 'kWh'))
           + stat(t(hass, 'blRemaining'), String(remaining), t(hass, 'blDays'));
 
@@ -5398,11 +5442,12 @@ class EnergyChartsByLutarymEditor extends HTMLElement {
         t(hass, 'editorLiveEntity'), t(hass, 'editorLiveEntityHint'), { entity: {} },
         'live_entity', this._config.live_entity,
       ));
+      const blFeedin = preset.direction === 'feedin';
       form.appendChild(this._numberRow(
-        t(hass, 'editorBlPrice'), t(hass, 'editorBlPriceHint'),
-        'price_ct_per_kwh', this._config.price_ct_per_kwh, 0, null, false, '32', 0.01, 'ct/kWh',
+        t(hass, blFeedin ? 'editorBlFeedinPrice' : 'editorBlPrice'), t(hass, blFeedin ? 'editorBlFeedinPriceHint' : 'editorBlPriceHint'),
+        'price_ct_per_kwh', this._config.price_ct_per_kwh, 0, null, false, blFeedin ? '7.86' : '32', 0.01, 'ct/kWh',
       ));
-      form.appendChild(this._sideBySide(
+      if (!blFeedin) form.appendChild(this._sideBySide(
         this._numberRow(t(hass, 'editorBaseFeeYearly'), null, 'base_fee_yearly',
           this._config.base_fee_yearly, 0, null, false, t(hass, 'phBaseFeeYearly'), 0.01, ''),
         this._numberRow(t(hass, 'editorBaseFeeMonthly'), t(hass, 'editorBlBaseFeeHint'), 'base_fee_monthly',
@@ -5693,7 +5738,7 @@ if (!window.customCards.some(c => c && c.type === 'energy-charts-by-lutarym')) w
   type: 'energy-charts-by-lutarym',
   name: 'Energy-Charts-by-Lutarym',
   description:
-    'Monthly energy charts and overviews: self-sufficiency, consumption, PV, feed-in, wallbox, heat pump COP, battery, cost and feed-in overview, per-room energy, billing period meter readings.',
+    'Monthly energy charts and overviews: self-sufficiency, consumption, PV, feed-in, wallbox, heat pump COP, battery, cost and feed-in overview, per-room energy, billing period meter readings for consumption and feed-in.',
   preview: true,
   documentationURL: 'https://github.com/Lutarym/Energy-Charts-by-Lutarym',
 });

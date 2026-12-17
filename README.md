@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](README.de.md) · [Français](README.fr.md) · [日本語](README.ja.md)
 
-Version 2.9.0 · [Changelog](CHANGELOG.md)
+Version 2.10.0 · [Changelog](CHANGELOG.md)
 
 Lovelace Custom Card for Home Assistant. A single card whose behaviour is
 chosen via `card_type` in a visual configuration form. Most types draw
@@ -10,13 +10,14 @@ monthly bar charts (current year vs. up to 3 previous years); a few draw a
 computed ratio (efficiency, self-consumption, COP), and three render a
 summary of figures instead (electricity overview and feed-in overview, each
 with monthly bars against the previous year, and per-room energy); the
-billing period card shows the meter reading at contract start and end. The card and its editor speak four languages, English, German,
+billing period cards show the meter reading at contract start and end,
+for consumption and for feed-in. The card and its editor speak four languages, English, German,
 French and Japanese, following `hass.language` automatically; any other
 language setting falls back to English.
 
 ## Card types
 
-There are 15 `card_type` presets. Each screenshot below shows the preset
+There are 16 `card_type` presets. Each screenshot below shows the preset
 with its default styling; every colour, title and entity can be overridden
 in the editor.
 
@@ -395,6 +396,25 @@ price_ct_per_kwh: 32.5
 base_fee_monthly: 12.50
 ```
 
+### billing_feedin: Billing Period Feed-in
+
+![Billing Period Feed-in](Image/AbrechnungszeitraumEinspeisung.png)
+
+The same card for the feed-in meter: reading at contract start and end, the
+forecast end reading, feed-in so far, remaining days and progress bar. All
+options work as for `billing` (`entity` is the feed-in meter here). With
+`price_ct_per_kwh` set to the feed-in tariff, the middle figure shows the
+expected feed-in revenue of the contract year, forecast feed-in × tariff
+(after the end: the actual revenue); there is no base price.
+
+```yaml
+type: custom:energy-charts-by-lutarym
+card_type: billing_feedin
+entity: sensor.grid_export_total
+contract_start: 2026-03-01
+price_ct_per_kwh: 7.86
+```
+
 ## Installation via HACS
 
 1. HACS → **⋮** → Custom repositories
@@ -425,7 +445,7 @@ browser. Numbers follow the number format in your Home Assistant profile.
 
 ```yaml
 type: custom:energy-charts-by-lutarym
-card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | overview | overview_feedin | rooms | billing
+card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | overview | overview_feedin | rooms | billing | billing_feedin
 years_back: 2             # optional: 0 | 1 | 2 | 3 additional previous years (default: 1); bar presets only
 show_values: true         # optional: the number above each bar (not the axis scale), default: true; bar presets
 show_legend: false        # optional: small year swatches inside the chart, default: false
@@ -525,6 +545,7 @@ ticks on the pv preset show their own value too).
 | overview_feedin | *(none)* | Feed-in Overview | `#ec4899` | `energy_entity`, `price_per_kwh` |
 | rooms | *(none)* | Room Energy Consumption | `#10b981` | `rooms` list |
 | billing | *(none)* | Billing Period | `#f97316` | `contract_start` |
+| billing_feedin | *(none)* | Billing Period Feed-in | `#ec4899` | `contract_start` |
 
 The default entities are placeholders; enter your actual entity ID in the
 editor. Presets marked *(none)* have no default at all and show a short

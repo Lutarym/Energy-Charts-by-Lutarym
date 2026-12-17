@@ -2,7 +2,7 @@
 
 [English](README.md) · [Deutsch](README.de.md) · **Français** · [日本語](README.ja.md)
 
-Version 2.9.0 · [Changelog](CHANGELOG.md)
+Version 2.10.0 · [Changelog](CHANGELOG.md)
 
 Carte Lovelace personnalisée pour Home Assistant. Une seule carte dont le
 comportement se choisit avec `card_type` dans un formulaire de configuration
@@ -11,14 +11,15 @@ graphique. La plupart des types tracent des graphiques mensuels en barres
 un rapport calculé (efficacité, autoconsommation, COP), et trois présentent
 plutôt un résumé chiffré (aperçu électricité et aperçu injection, chacun avec
 des barres mensuelles face à l'année précédente, et énergie par pièce) ; la
-carte période de facturation affiche l'index au début et à la fin du contrat. La
+cartes période de facturation affichent l'index au début et à la fin du
+contrat, pour le soutirage et pour l'injection. La
 carte et son éditeur parlent quatre langues : anglais, allemand, français et
 japonais. Ils suivent automatiquement `hass.language` ; tout autre réglage de
 langue revient à l'anglais.
 
 ## Types de carte
 
-Il existe 15 préréglages `card_type`. Chaque capture ci-dessous montre le
+Il existe 16 préréglages `card_type`. Chaque capture ci-dessous montre le
 préréglage avec sa mise en forme par défaut ; couleur, titre et entité se
 redéfinissent dans l'éditeur.
 
@@ -431,6 +432,26 @@ price_ct_per_kwh: 32.5
 base_fee_monthly: 12.50
 ```
 
+### billing_feedin : Période de facturation injection
+
+![Période de facturation injection](Image/AbrechnungszeitraumEinspeisung.png)
+
+La même carte pour le compteur d'injection : index au début et à la fin du
+contrat, index de fin prévu, injection à ce jour, jours restants et barre de
+progression. Toutes les options fonctionnent comme pour `billing` (`entity`
+est ici le compteur d'injection). Avec `price_ct_per_kwh` réglé sur le tarif
+de rachat, le chiffre du milieu affiche la recette prévue de l'année
+contractuelle, injection prévue × tarif (après la fin : la recette réelle) ;
+il n'y a pas d'abonnement.
+
+```yaml
+type: custom:energy-charts-by-lutarym
+card_type: billing_feedin
+entity: sensor.grid_export_total
+contract_start: 2026-03-01
+price_ct_per_kwh: 7.86
+```
+
 ## Installation via HACS
 
 1. HACS → **⋮** → Dépôts personnalisés
@@ -462,7 +483,7 @@ votre profil Home Assistant.
 
 ```yaml
 type: custom:energy-charts-by-lutarym
-card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | overview | overview_feedin | rooms | billing
+card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | overview | overview_feedin | rooms | billing | billing_feedin
 years_back: 2             # facultatif : 0 | 1 | 2 | 3 années précédentes en plus (défaut : 1) ; préréglages en barres uniquement
 show_values: true         # facultatif : le nombre au-dessus de chaque barre (pas la graduation), défaut : true ; préréglages en barres
 show_legend: false        # facultatif : petits repères d'année dans le graphique, défaut : false
@@ -562,6 +583,7 @@ akku ; les traits de pointe du préréglage pv affichent aussi leur valeur).
 | overview_feedin | *(aucune)* | Aperçu injection | `#ec4899` | `energy_entity`, `price_per_kwh` |
 | rooms | *(aucune)* | Consommation par pièce | `#10b981` | liste `rooms` |
 | billing | *(aucune)* | Période de facturation | `#f97316` | `contract_start` |
+| billing_feedin | *(aucune)* | Période de facturation injection | `#ec4899` | `contract_start` |
 
 Les entités par défaut sont des exemples ; saisissez votre propre identifiant
 d'entité dans l'éditeur. Les préréglages marqués *(aucune)* n'ont aucune

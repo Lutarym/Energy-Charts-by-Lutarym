@@ -2,18 +2,18 @@
 
 [English](README.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · **日本語**
 
-バージョン 2.9.0 · [変更履歴](CHANGELOG.md)
+バージョン 2.10.0 · [変更履歴](CHANGELOG.md)
 
 Home Assistant 用の Lovelace カスタムカードです。1枚のカードの動作を、視覚的な
 設定フォームの `card_type` で選びます。ほとんどの種類は月ごとの棒グラフを描き
 （本年と最大3年前まで）、いくつかは計算した比率を示し（効率、自家消費率、COP）、
-3種類は数値の概要を表示します（電力概要と売電の概要は前年と並べた月ごとの棒付き、そして部屋別エネルギー）。検針期間カードは契約開始時と終了時の指示数を表示します。
+3種類は数値の概要を表示します（電力概要と売電の概要は前年と並べた月ごとの棒付き、そして部屋別エネルギー）。検針期間カードは買電と売電について、契約開始時と終了時の指示数を表示します。
 カードとエディターは英語・ドイツ語・フランス語・日本語の4言語に対応し、
 `hass.language` に自動で従います。それ以外の言語設定では英語になります。
 
 ## カードの種類
 
-`card_type` には15種類のプリセットがあります。以下のスクリーンショットは既定の
+`card_type` には16種類のプリセットがあります。以下のスクリーンショットは既定の
 配色によるものです。色・タイトル・エンティティはエディターで変更できます。
 
 ### autarkie：自給率
@@ -354,6 +354,23 @@ price_ct_per_kwh: 32.5
 base_fee_monthly: 12.50
 ```
 
+### billing_feedin：検針期間（売電）
+
+![検針期間（売電）](Image/AbrechnungszeitraumEinspeisung.png)
+
+売電量計用の同じカードです。契約開始時と終了時の指示数、予測した終了時の指示数、
+これまでの売電量、残り日数、進捗バーを表示します。設定はすべて `billing` と同じです
+（ここでは `entity` が売電量計）。`price_ct_per_kwh` に売電単価を設定すると、中央の数値に
+契約年の見込み売電収入（予測売電量 × 単価、終了後は実際の収入）を表示します。基本料金はありません。
+
+```yaml
+type: custom:energy-charts-by-lutarym
+card_type: billing_feedin
+entity: sensor.grid_export_total
+contract_start: 2026-03-01
+price_ct_per_kwh: 7.86
+```
+
 ## HACS からのインストール
 
 1. HACS →**⋮**→ カスタムリポジトリ
@@ -384,7 +401,7 @@ Home Assistant のプロフィールの数値形式に従います。
 
 ```yaml
 type: custom:energy-charts-by-lutarym
-card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | overview | overview_feedin | rooms | billing
+card_type: pv            # autarkie | energy | pv | wallbox | wallbox_eff | eigenverbrauch | cop | wp | klima | akku | einspeisung | overview | overview_feedin | rooms | billing | billing_feedin
 years_back: 2             # 任意：0 | 1 | 2 | 3 追加で表示する過去の年数（既定：1）。棒グラフのプリセットのみ
 show_values: true         # 任意：各バーの上の数値（軸の目盛りではありません）、既定：true。棒グラフのプリセット
 show_legend: false        # 任意：グラフ内の小さな年マーカー、既定：false
@@ -484,6 +501,7 @@ label_font_size: 10       # 任意、既定：自動
 | overview_feedin | *(なし)* | 売電の概要 | `#ec4899` | `energy_entity`、`price_per_kwh` |
 | rooms | *(なし)* | 部屋別の電力使用量 | `#10b981` | `rooms` のリスト |
 | billing | *(なし)* | 検針期間 | `#f97316` | `contract_start` |
+| billing_feedin | *(なし)* | 検針期間（売電） | `#ec4899` | `contract_start` |
 
 既定のエンティティは例示です。エディターでご自身のエンティティIDを入力して
 ください。*(なし)* のプリセットには既定値がまったくないため、設定されるまで

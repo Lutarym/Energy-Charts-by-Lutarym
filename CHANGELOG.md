@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.10.0
+
+- English: New card type `billing_feedin` (Billing Period Feed-in), the billing period card for the feed-in meter: reading at contract start and end, forecast end reading, feed-in so far, remaining days and progress bar, with the same options as `billing`. With `price_ct_per_kwh` set to the feed-in tariff it shows the expected feed-in revenue of the contract year (forecast feed-in × tariff; after the end, the actual revenue). There is no base price for feed-in, so those fields are not offered.
+- Deutsch: Neuer Kartentyp `billing_feedin` (Abrechnungszeitraum Einspeisung), die Abrechnungszeitraum-Karte für den Einspeisezähler: Zählerstand zu Vertragsbeginn und -ende, prognostizierter Endstand, Einspeisung bisher, Restlaufzeit und Fortschrittsbalken, mit denselben Optionen wie `billing`. Mit `price_ct_per_kwh` als Einspeisevergütung zeigt sie die erwartete Vergütung des Vertragsjahres (prognostizierte Einspeisung × Vergütung; nach Vertragsende die tatsächliche). Einen Grundpreis gibt es bei der Einspeisung nicht, die Felder dafür entfallen.
+- Français : nouveau type de carte `billing_feedin` (Période de facturation injection), la carte période de facturation pour le compteur d'injection : index au début et à la fin du contrat, index de fin prévu, injection à ce jour, jours restants et barre de progression, avec les mêmes options que `billing`. Avec `price_ct_per_kwh` réglé sur le tarif de rachat, elle affiche la recette prévue de l'année contractuelle (injection prévue × tarif ; après la fin, la recette réelle). L'injection n'a pas d'abonnement, ces champs ne sont donc pas proposés.
+- 日本語：新しいカードの種類 `billing_feedin`（検針期間（売電））を追加しました。売電量計用の検針期間カードで、契約開始時と終了時の指示数、予測した終了時の指示数、これまでの売電量、残り日数、進捗バーを `billing` と同じ設定で表示します。`price_ct_per_kwh` に売電単価を設定すると、契約年の見込み売電収入（予測売電量 × 単価、終了後は実際の収入）を表示します。売電には基本料金がないため、その項目は表示しません。
+
 ## v2.9.0
 
 - English: Billing period: the "Projection" figure is gone, because the projected consumption is already contained in the forecast end reading and the two read like different things. In its place the card shows the expected cost of the contract year: forecast consumption × energy price + yearly base price; after the contract end, the actual cost. New options `price_ct_per_kwh` (cents per kWh), `base_fee_yearly` or `base_fee_monthly` (a monthly base price is multiplied by 12) and `currency`. Hovering over the cost shows the calculation. Without a price the middle figure shows the average consumption per day.
