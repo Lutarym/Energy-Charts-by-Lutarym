@@ -24,7 +24,11 @@ Previous years are dashed lines; the current month is marked with a dot.
 There are no numbers inside the chart: values are read from the axes or the
 tooltip. For sums
 (kWh) the difference is measured against the same period of the previous
-year.
+year. Only months with data in both years count, and the difference only
+appears from 3 such full months on. If the previous year is incomplete, its
+months stand next to it, e.g. "2025 (Nov–Dec)". The y-axis ends at the
+tightest round step above the highest value (3 to 5 ticks, e.g. 250 or
+1,250).
 
 All card types have the same size: 5 rows in the sections dashboard (312 px)
 and the same height in the masonry dashboard. If you resize a card in the

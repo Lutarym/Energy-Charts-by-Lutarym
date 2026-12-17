@@ -27,7 +27,11 @@ précédentes sont des lignes pointillées, le mois en cours est marqué d'un
 point. Aucun nombre dans le graphique : les valeurs se lisent sur les axes ou
 dans l'infobulle.
 Pour les sommes (kWh), l'écart se mesure sur la même période de l'année
-précédente.
+précédente. Seuls les mois avec des données les deux années comptent, et
+l'écart n'apparaît qu'à partir de 3 mois complets de ce type. Si l'année
+précédente est incomplète, ses mois sont indiqués, par ex. « 2025 (Nov–Déc) ».
+L'axe Y s'arrête au pas rond le plus serré au-dessus de la valeur la plus haute
+(3 à 5 graduations, par ex. 250 ou 1 250).
 
 Tous les types de carte ont la même taille : 5 lignes dans le tableau de bord
 sections (312 px) et la même hauteur dans le tableau de bord masonry. Si vous

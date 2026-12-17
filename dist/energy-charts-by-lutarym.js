@@ -62,7 +62,7 @@
  * plus optional overrides can be chosen conveniently in the visual editor.
  */
 
-const CARD_VERSION = "2.14.0";
+const CARD_VERSION = "2.14.1";
 
 // ── Simple i18n helper (falls back to English) ─────────────────────────
 
@@ -221,6 +221,7 @@ const I18N = {
     unknownError: 'Unknown error',
     chVsPeriod: 'vs. last year',
     chVsPeriodTip: 'Compared with the same period of the previous year',
+    chVsMonthsTip: 'Compared over {m} only, the months with data in both years',
     chVsYear: 'vs. {y}',
     chPts: 'pts',
     unitKwp: 'kWp',
@@ -379,6 +380,7 @@ const I18N = {
     unknownError: 'Unbekannter Fehler',
     chVsPeriod: 'zum Vorjahr',
     chVsPeriodTip: 'Verglichen mit dem gleichen Zeitraum des Vorjahres',
+    chVsMonthsTip: 'Nur über {m} verglichen, die Monate mit Daten in beiden Jahren',
     chVsYear: 'zu {y}',
     chPts: 'Pkt.',
     unitKwp: 'kWp',
@@ -537,6 +539,7 @@ const I18N = {
     unknownError: 'Erreur inconnue',
     chVsPeriod: 'vs. l\'an dernier',
     chVsPeriodTip: 'Comparé à la même période de l\'année précédente',
+    chVsMonthsTip: 'Comparé uniquement sur {m}, les mois avec des données les deux années',
     chVsYear: 'vs. {y}',
     chPts: 'pts',
     unitKwp: 'kWc',
@@ -695,6 +698,7 @@ const I18N = {
     unknownError: '不明なエラー',
     chVsPeriod: '前年比',
     chVsPeriodTip: '前年の同じ期間との比較',
+    chVsMonthsTip: '両年ともデータがある {m} だけで比較',
     chVsYear: '{y}年比',
     chPts: 'pt',
     unitKwp: 'kWp',
@@ -854,6 +858,9 @@ function lutarymShade(c, k) {
 const LUT_ROOM_COLORS = ['#10b981', '#3b82f6', '#f59e0b', '#a855f7', '#ef4444',
   '#06b6d4', '#ec4899', '#84cc16', '#f97316', '#6366f1'];
 const LUT_ROOM_OTHER = '#6b6b75';
+
+// Vorjahresvergleich erst ab so vielen vollen Monaten mit Daten in beiden Jahren.
+const LUT_DELTA_MIN_MONTHS = 3;
 
 // Laesst nur Formen durch, die in CSS und SVG gefahrlos einsetzbar sind.
 function lutarymSafeColor(c, fallback) {
@@ -3401,7 +3408,7 @@ class EnergyChartsByLutarym extends HTMLElement {
       return allVals.length ? Math.max(...allVals) : 0;
     };
     const TICKS_TARGET = px < 280 ? 3 : 4;
-    let maxVal, yStep;
+    let maxVal, yStep, tickCount = null;
     if (this._config.yMax != null && this._config.yMax > 0) {
       maxVal = this._config.yMax;
       yStep = maxVal / (TICKS_TARGET + 1);
@@ -3409,11 +3416,29 @@ class EnergyChartsByLutarym extends HTMLElement {
       maxVal = this._preset.fixedMax;
       yStep = lutarymNiceStep(maxVal / 5);
     } else {
+      // Seit 2.14.1: 3 bis 5 Teilstriche (schmal 3 bis 4) durchprobieren
+      // und die engste Achse nehmen. Mit nur 4 festen Teilstrichen gab es
+      // bei 230 kWh eine Achse bis 300 und bei 1.050 kWh bis 1.500; jetzt
+      // werden es 250 und 1.250. Gleich enge Varianten: moeglichst 4 Striche.
       const target = peakOf() * headroomFactor || 1;
-      yStep = lutarymNiceStep(target / TICKS_TARGET);
-      maxVal = Math.ceil(target / yStep - 1e-9) * yStep;
+      const counts = px < 280 ? [3, 4] : [3, 4, 5];
+      let best = null;
+      for (const n of counts) {
+        const st = lutarymNiceStep(target / n);
+        const top = Math.ceil(target / st - 1e-9) * st;
+        const k = Math.round(top / st);
+        if (!best || top < best.top - 1e-9
+            || (Math.abs(top - best.top) < 1e-9 && Math.abs(k - 4) < Math.abs(best.k - 4))) {
+          best = { top, st, k };
+        }
+      }
+      maxVal = best.top; yStep = best.st; tickCount = best.k;
     }
-    const TICKS = Math.max(1, Math.round(maxVal / yStep));
+    const TICKS = tickCount ?? Math.max(1, Math.round(maxVal / yStep));
+    // Nachkommastellen der Achsenbeschriftung aus der Schrittweite, damit
+    // 0,25er-Schritte nicht als "0,3" erscheinen.
+    let tickDec = 0;
+    while (tickDec < 3 && Math.abs(yStep * 10 ** tickDec - Math.round(yStep * 10 ** tickDec)) > 1e-6) tickDec++;
 
     // Right-axis scale. For kWp/peak-power it's 0-based (covers the static
     // kWp line and the measured monthly peaks, so a peak that slightly
@@ -3467,7 +3492,7 @@ class EnergyChartsByLutarym extends HTMLElement {
       const v = Math.min(yStep * i, maxVal);
       const y = pad.top + plotH - (v / maxVal) * plotH;
       if (i > 0) grid += `<line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${pad.left + plotW}" y2="${y.toFixed(1)}" stroke="var(--divider-color)" stroke-width="0.6" opacity="0.7"/>`;
-      yLabels += `<text x="${pad.left - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="${fAxis}" fill="var(--secondary-text-color)" opacity="0.8">${lutarymFmt(this._hass, v, 0, Number.isInteger(v) ? 0 : 1)}</text>`;
+      yLabels += `<text x="${pad.left - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="${fAxis}" fill="var(--secondary-text-color)" opacity="0.8">${lutarymFmt(this._hass, v, tickDec, tickDec)}</text>`;
     }
     if (showRightAxis) {
       for (let i = 0; i <= TICKS; i++) {
@@ -3876,31 +3901,43 @@ class EnergyChartsByLutarym extends HTMLElement {
     const years = this._seriesYears || [];
     const L = years.length - 1;
     if (L < 1) return null;
-    const mean = v => (v != null && typeof v === 'object') ? v.mean : v;
-    let cur = mean(this._summary(this._seriesData[L] || [], L));
-    let ref;
-    if (this._preset.aggregate === 'avg') {
-      ref = mean(this._summary(this._seriesData[L - 1] || [], L - 1));
-    } else {
-      // Nur Monate, die in beiden Jahren gueltige Werte haben: faengt die
-      // Aufzeichnung im Vorjahr erst im November an, vergleicht die Karte
-      // auch nur November und Dezember.
-      const prev = this._seriesData[L - 1] || [];
-      const curArr = this._seriesData[L] || [];
+    const val = v => (v != null && typeof v === 'object') ? v.mean : v;
+    const isSum = this._preset.aggregate !== 'avg';
+    const prev = this._seriesData[L - 1] || [];
+    const curArr = this._seriesData[L] || [];
+    // Seit 2.14.1 rechnen Summen UND Durchschnitte nur ueber Monate, die in
+    // beiden Jahren gueltige Werte haben. 0 im Vorjahr ist bei Summen meist
+    // der Monat einer Ruecksetzung, kein echter Wert.
+    const okP = m => { const v = val(prev[m]); return v != null && (!isSum || v > 0); };
+    const okC = m => { const v = val(curArr[m]); return v != null && (!isSum || v >= 0); };
+    const matched = [], curMonths = [], prevMonths = [];
+    for (let m = 0; m < 12; m++) {
+      if (okP(m)) prevMonths.push(m);
+      if (m <= currentMonth && okC(m)) curMonths.push(m);
+      if (m <= currentMonth && okP(m) && okC(m)) matched.push(m);
+    }
+    // Erst ab 3 vollen gemeinsamen Monaten. Ein einzelner, angebrochener
+    // Dezember gegen den vollen Vorjahres-Dezember ergab +162 %, und
+    // Einspeisung mit 0,4 kWh im Vorjahr ergab −14 % neben "0 kWh".
+    if (matched.filter(m => m !== currentMonth).length < LUT_DELTA_MIN_MONTHS) return null;
+    let cur, ref;
+    if (isSum) {
       const b = lutarymMonthBounds(lutarymServerTz(this._hass), years[L]);
-      const now = Date.now();
-      const f = Math.min(1, Math.max(0, (now - b[currentMonth]) / Math.max(1, b[currentMonth + 1] - b[currentMonth])));
-      let sum = 0, curSum = 0, n = 0;
-      for (let m = 0; m <= currentMonth; m++) {
-        const v = prev[m], c = curArr[m];
-        // 0 im Vorjahr ist meist der Monat einer Ruecksetzung, kein echter Wert.
-        if (v == null || v <= 0 || c == null || c < 0) continue;
-        n++;
-        sum += m === currentMonth ? v * f : v;
-        curSum += c;
+      const f = Math.min(1, Math.max(0, (Date.now() - b[currentMonth]) / Math.max(1, b[currentMonth + 1] - b[currentMonth])));
+      ref = 0; cur = 0;
+      for (const m of matched) {
+        ref += m === currentMonth ? val(prev[m]) * f : val(prev[m]);
+        cur += val(curArr[m]);
       }
-      ref = n ? sum : null;
-      cur = n ? curSum : null;
+    } else if (matched.length === curMonths.length && matched.length === prevMonths.length) {
+      // Beide Jahre decken dieselben Monate ab: die genauen Jahreswerte
+      // (bei Quoten aus den Jahressummen).
+      cur = val(this._summary(curArr, L));
+      ref = val(this._summary(prev, L - 1));
+    } else {
+      const only = arr => arr.map((v, m) => matched.includes(m) ? val(v) : null);
+      cur = this._weightedMean(only(curArr), L);
+      ref = this._weightedMean(only(prev), L - 1);
     }
     if (cur == null || ref == null) return null;
     const pts = this._preset.valueSuffix === '%';
@@ -3912,11 +3949,30 @@ class EnergyChartsByLutarym extends HTMLElement {
       cls = better ? 'good' : 'bad';
     }
     const txt = `${d >= 0 ? '+' : '−'}${this._num(Math.abs(d), 1)}${pts ? ` ${t(this._hass, 'chPts')}` : ' %'}`;
-    const label = this._preset.aggregate === 'avg'
-      ? t(this._hass, 'chVsYear', { y: years[L - 1] })
-      : t(this._hass, 'chVsPeriod');
-    const tip = this._preset.aggregate === 'avg' ? '' : t(this._hass, 'chVsPeriodTip');
+    const label = isSum ? t(this._hass, 'chVsPeriod') : t(this._hass, 'chVsYear', { y: years[L - 1] });
+    let tip = isSum ? t(this._hass, 'chVsPeriodTip') : '';
+    if (matched.length < curMonths.length) tip = t(this._hass, 'chVsMonthsTip', { m: this._monthRange(matched) });
     return { txt, cls, label, tip };
+  }
+
+  // "Nov–Dez" oder "Dez" fuer eine aufsteigende Liste von Monatsindizes.
+  _monthRange(months) {
+    if (!months.length) return '';
+    const M = MONTHS_ABBR[lutarymLang(this._hass)];
+    const a = months[0], b = months[months.length - 1];
+    return a === b ? M[a] : `${M[a]}–${M[b]}`;
+  }
+
+  // Monate eines Jahres mit gueltigen Werten, fuer den Hinweis "(Nov–Dez)"
+  // hinter einem unvollstaendigen Vorjahr.
+  _coveredMonths(arr) {
+    const isSum = this._preset.aggregate !== 'avg';
+    const out = [];
+    (arr || []).forEach((v, m) => {
+      const x = (v != null && typeof v === 'object') ? v.mean : v;
+      if (x != null && (!isSum || x > 0)) out.push(m);
+    });
+    return out;
   }
 
   // Eine schmale Zeile unter dem Titel: Jahreswert des laufenden Jahres
@@ -3932,7 +3988,11 @@ class EnergyChartsByLutarym extends HTMLElement {
       + (dl ? ` <span class="ch-dl ${dl.cls}" title="${lutarymEsc(dl.tip || dl.label)}">${dl.txt}</span>` : '') + `</span>`;
     const prev = [];
     for (let i = L - 1; i >= 0; i--) {
-      prev.push(`<span class="ch-it"><span class="dot" style="background:${this._seriesColor(i, L + 1)}"></span>${years[i]}: ${this._formatSummary(sumOf(i))}</span>`);
+      // Unvollstaendiges Vorjahr: abgedeckte Monate dazuschreiben, damit
+      // klar ist, worueber die Summe laeuft.
+      const cov = this._coveredMonths(this._seriesData[i]);
+      const rng = cov.length && cov.length < 12 ? ` (${this._monthRange(cov)})` : '';
+      prev.push(`<span class="ch-it"><span class="dot" style="background:${this._seriesColor(i, L + 1)}"></span>${years[i]}${rng}: ${this._formatSummary(sumOf(i))}</span>`);
     }
     return `<div class="ch-sum">${cur}${prev.join('')}</div>`;
   }
