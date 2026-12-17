@@ -62,7 +62,7 @@
  * plus optional overrides can be chosen conveniently in the visual editor.
  */
 
-const CARD_VERSION = "2.14.2";
+const CARD_VERSION = "2.14.3";
 
 // ── Simple i18n helper (falls back to English) ─────────────────────────
 
@@ -3440,24 +3440,29 @@ class EnergyChartsByLutarym extends HTMLElement {
         ? (this._distanceData || []).flat().filter(v => v != null && v >= 0)
         : [];
       const candidates = kwp != null ? [...peakVals, kwp] : [...peakVals, ...distanceVals];
-      rData = { lo: 0, hi: (candidates.length ? Math.max(...candidates) : (kwp || 1)) * 1.03, zero: true };
+      // 10 % Luft: die kWp-Linie und ihr Label sollen nicht am oberen Rand kleben.
+      rData = { lo: 0, hi: (candidates.length ? Math.max(...candidates) : (kwp || 1)) * 1.1, zero: true };
     }
-    // Rechte Achse fuer n Teilstriche: kleinster runder Schritt, mit dem
-    // lo..hi hineinpasst. fill = genutzter Anteil der Achse.
-    const rightFor = n => {
-      if (!rData) return null;
-      const { lo, hi } = rData;
-      let st = lutarymNiceStep((hi - lo) / n || 1);
-      for (let k = 0; k < 8; k++) {
-        const min = rData.zero ? 0 : Math.floor(lo / st + 1e-9) * st;
-        const max = min + st * n;
-        if (max >= hi - 1e-9) return { min, max, fill: (hi - lo) / (max - min) };
-        st = lutarymNiceStep(st * 1.01);
+    // Teilstriche fuer einen Bereich lo..hi: runder Schritt mit moeglichst
+    // 4 (3 bis 5) beschrifteten Werten innerhalb des Bereichs.
+    const ticksFor = (lo, hi) => {
+      let pick = null;
+      for (const k of [4, 5, 3, 6]) {
+        const st = lutarymNiceStep((hi - lo) / k || 1);
+        const n = Math.floor(hi / st + 1e-9) - Math.ceil(lo / st - 1e-9) + 1;
+        if (n >= 4 && n <= 6) { pick = st; break; }
+        if (!pick && n >= 3) pick = st;
       }
-      return null;
+      return pick || lutarymNiceStep((hi - lo) / 4 || 1);
     };
 
-    let maxVal, yStep, tickCount = null, rightPick = null;
+    // Seit 2.14.3: die linke Achse endet genau bei Hoechstwert plus
+    // Kopffreiheit (Standard 5 %), nicht beim naechsten runden Teilstrich.
+    // Die Kurve fuellt so die Hoehe; die Teilstriche liegen bei runden
+    // Werten darunter. Vorher endete z. B. die Waermepumpe mit 980 kWh bei
+    // 1.200 oder 1.250. Die rechte Achse (°C, kWp, kW, km) hat ihren eigenen
+    // engen Bereich mit eigener Beschriftung, ohne eigene Gitterlinien.
+    let maxVal, yStep;
     if (this._config.yMax != null && this._config.yMax > 0) {
       maxVal = this._config.yMax;
       yStep = maxVal / (TICKS_TARGET + 1);
@@ -3465,44 +3470,27 @@ class EnergyChartsByLutarym extends HTMLElement {
       maxVal = this._preset.fixedMax;
       yStep = lutarymNiceStep(maxVal / 5);
     } else {
-      // Seit 2.14.1/2.14.2: 3 bis 6 Teilstriche (schmal 3 bis 4)
-      // durchprobieren und die Variante nehmen, bei der die schlechter
-      // genutzte Achse am besten gefuellt ist. Beide Achsen teilen sich die
-      // Gitterlinien. Vorher war die Zahl links fest, und die Temperatur
-      // der Waermepumpe sprang auf −20 … 80 °C. Gleich gute Varianten:
-      // moeglichst nahe an 4 Strichen.
-      const peak = peakOf();
-      const target = peak * headroomFactor || 1;
-      const counts = px < 280 ? [3, 4] : [3, 4, 5, 6];
-      let best = null;
-      for (const n of counts) {
-        // Genau n Teilstriche: so passen beide Achsen auf dieselben Linien.
-        const st = lutarymNiceStep(target / n);
-        const top = st * n;
-        const k = n;
-        const r = rData ? rightFor(k) : null;
-        if (rData && !r) continue;
-        // Die linke Achse traegt die Hauptdaten; rechts reichen 85 %
-        // Fuellung, sonst rueckt z. B. die kWp-Linie an den oberen Rand.
-        const score = Math.min((peak || target) / top, r ? Math.min(1, r.fill / 0.85) : 1);
-        if (!best || score > best.score + 1e-6
-            || (Math.abs(score - best.score) <= 1e-6 && Math.abs(k - 4) < Math.abs(best.k - 4))) {
-          best = { top, st, k, r, score };
-        }
-      }
-      maxVal = best.top; yStep = best.st; tickCount = best.k; rightPick = best.r;
+      maxVal = peakOf() * headroomFactor || 1;
+      yStep = ticksFor(0, maxVal);
     }
-    const TICKS = tickCount ?? Math.max(1, Math.round(maxVal / yStep));
+    const TICKS = Math.max(1, Math.floor(maxVal / yStep + 1e-9));
     // Nachkommastellen der Achsenbeschriftung aus der Schrittweite, damit
     // 0,25er-Schritte nicht als "0,3" erscheinen.
     let tickDec = 0;
     while (tickDec < 3 && Math.abs(yStep * 10 ** tickDec - Math.round(yStep * 10 ** tickDec)) > 1e-6) tickDec++;
 
-    let rightMin = 0, rightMax = null;
+    let rightMin = 0, rightMax = null, rStep = 1;
     if (rData) {
-      const r = rightPick || rightFor(TICKS);
-      if (r) { rightMin = r.min; rightMax = r.max; }
-      else { rightMin = rData.zero ? 0 : Math.floor(rData.lo); rightMax = Math.ceil(rData.hi); }
+      if (rData.zero) {
+        rightMin = 0;
+        rightMax = rData.hi || 1;
+      } else {
+        // Temperatur: das Band fuellt die Hoehe, mit etwas Luft oben/unten.
+        const span = Math.max(rData.hi - rData.lo, 1);
+        rightMin = rData.lo - span * 0.04;
+        rightMax = rData.hi + span * 0.06;
+      }
+      rStep = ticksFor(rightMin, rightMax);
     }
     // Maps a right-axis value (kW/kWp, km, or °C) to its y coordinate.
     const yForRight = v => pad.top + plotH - ((v - rightMin) / (rightMax - rightMin)) * plotH;
@@ -3515,12 +3503,15 @@ class EnergyChartsByLutarym extends HTMLElement {
       yLabels += `<text x="${pad.left - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="${fAxis}" fill="var(--secondary-text-color)" opacity="0.8">${lutarymFmt(this._hass, v, tickDec, tickDec)}</text>`;
     }
     if (showRightAxis) {
-      for (let i = 0; i <= TICKS; i++) {
-        const v = rightMin + ((rightMax - rightMin) / TICKS) * i;
+      let rDec = 0;
+      while (rDec < 3 && Math.abs(rStep * 10 ** rDec - Math.round(rStep * 10 ** rDec)) > 1e-6) rDec++;
+      for (let v = Math.ceil(rightMin / rStep - 1e-9) * rStep; v <= rightMax + 1e-9; v += rStep) {
         const y = yForRight(v);
+        // Nicht direkt an den Rand, dort wuerde die Zahl abgeschnitten.
+        if (y < pad.top + fAxis * 0.4 || y > pad.top + plotH + 1) continue;
         // Kein Teilstrich-Label, wo das kWp-Label steht (es ueberlappte).
         if (kwp != null && Math.abs(y - (yForRight(Math.min(kwp, rightMax)) - 4)) < fAxis + 2) continue;
-        yLabelsRight += `<text x="${(pad.left + plotW + 6).toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="start" font-size="${fAxis}" fill="var(--secondary-text-color)">${lutarymFmt(this._hass, v, 0, Number.isInteger(v) ? 0 : 1)}</text>`;
+        yLabelsRight += `<text x="${(pad.left + plotW + 6).toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="start" font-size="${fAxis}" fill="var(--secondary-text-color)">${lutarymFmt(this._hass, Math.abs(v) < 1e-9 ? 0 : v, rDec, rDec)}</text>`;
       }
     }
 

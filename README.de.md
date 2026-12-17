@@ -29,10 +29,10 @@ Bei Summen (kWh) zählt die Abweichung gegen den gleichen Zeitraum des
 Vorjahres. Es zählen nur Monate mit Daten in beiden Jahren, und die
 Abweichung erscheint erst ab 3 solchen vollen Monaten. Ist das Vorjahr
 unvollständig, stehen seine Monate dahinter, z. B. „2025 (Nov–Dez)“. Die
-Y-Achse endet beim engsten runden Schritt über dem höchsten Wert (3 bis 6
-Teilstriche, z. B. 250 oder 1.250). Eine rechte Achse (°C, kWp, kW, km) teilt
-sich die Gitterlinien und wird eng an ihre eigenen Daten gelegt, z. B.
-−20 … 40 °C.
+Y-Achse endet knapp über dem höchsten Wert (5 % Kopffreiheit, `y_headroom`),
+die Kurve füllt also die Höhe; die Gitterlinien liegen bei runden Werten
+darunter. Eine rechte Achse (°C, kWp, kW, km) hat ihren eigenen engen Bereich
+und eigene Beschriftungen.
 
 Alle Kartentypen sind gleich groß: 5 Zeilen im Sections-Dashboard (312 px)
 und dieselbe Höhe im Masonry-Dashboard. Zieht man eine Karte im

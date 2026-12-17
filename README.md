@@ -26,10 +26,10 @@ tooltip. For sums
 (kWh) the difference is measured against the same period of the previous
 year. Only months with data in both years count, and the difference only
 appears from 3 such full months on. If the previous year is incomplete, its
-months stand next to it, e.g. "2025 (Nov–Dec)". The y-axis ends at the
-tightest round step above the highest value (3 to 6 ticks, e.g. 250 or
-1,250). A right-hand axis (°C, kWp, kW, km) shares the grid lines and is
-fitted to its own data, e.g. −20 … 40 °C.
+months stand next to it, e.g. "2025 (Nov–Dec)". The y-axis ends just above
+the highest value (5 % headroom, `y_headroom`), so the curve fills the
+height; the grid lines sit at round values below. A right-hand axis (°C, kWp,
+kW, km) has its own tight range and its own labels.
 
 All card types have the same size: 5 rows in the sections dashboard (312 px)
 and the same height in the masonry dashboard. If you resize a card in the
