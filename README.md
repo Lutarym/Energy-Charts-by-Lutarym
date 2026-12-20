@@ -207,7 +207,9 @@ Not a bar chart. An isometric floor plan in 3D: each room is a block whose
 height shows its yearly kWh, with a soft glow on the floor. The blocks rise
 when the values load, and the biggest consumer stands at the back so it hides
 nothing. To the right is the ranking with kWh; "Other" (house total minus the
-rooms) is only listed there. Hovering a block or a row highlights the room and
+rooms) is only listed there. If not all rooms fit the height, the list turns
+to the next page every 5 seconds; the dots below show the page and can be
+tapped, and it pauses while the pointer is over the card. Hovering a block or a row highlights the room and
 shows kWh, share and, if set, the live power. The line under the title shows
 the year's total, grid import and PV self-use. Configuration:
 

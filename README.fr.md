@@ -230,7 +230,10 @@ Pas un graphique en barres. Un plan isométrique en 3D : chaque pièce est un
 bloc dont la hauteur correspond à sa consommation annuelle, avec un léger halo
 au sol. Les blocs s'élèvent au chargement, et le plus gros consommateur se
 trouve à l'arrière pour ne rien masquer. À droite, le classement avec les kWh ;
-« Autres » (total du logement moins les pièces) n'apparaît que là. Survoler un
+« Autres » (total du logement moins les pièces) n'apparaît que là. Si toutes
+les pièces ne tiennent pas en hauteur, la liste passe à la page suivante toutes
+les 5 secondes ; les points en dessous indiquent la page et peuvent être
+touchés, et elle s'arrête tant que le pointeur survole la carte. Survoler un
 bloc ou une ligne met la pièce en avant et affiche kWh, part et, si elle est
 configurée, la puissance instantanée. La ligne sous le titre donne le total de
 l'année, le soutirage réseau et l'autoconsommation PV. Configuration :

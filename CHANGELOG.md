@@ -1,5 +1,19 @@
 # Changelog
 
+## v2.15.0
+
+- English: Room card: a long room list is no longer cut off at the bottom. The rows keep their full size; if not all rooms fit, the list shows as many as fit and turns to the next page every 5 seconds, spread evenly over the pages. Dots below the list show the page ("1/3") and can be tapped; the list pauses while the pointer is over the card, and hovering a block jumps to the page with that room.
+- Deutsch: Raum-Karte: Eine lange Raumliste wird unten nicht mehr abgeschnitten. Die Zeilen behalten ihre volle Größe; passen nicht alle Räume hinein, zeigt die Liste so viele wie Platz haben und blättert alle 5 Sekunden zur nächsten Seite, gleichmäßig auf die Seiten verteilt. Punkte unter der Liste zeigen die Seite („1/3“) und lassen sich antippen; über der Karte bleibt die Liste stehen, und beim Überfahren eines Blocks springt sie auf die Seite mit diesem Raum.
+- Français : carte des pièces : une longue liste de pièces n'est plus coupée en bas. Les lignes gardent leur taille ; si toutes les pièces ne tiennent pas, la liste en affiche autant que possible et passe à la page suivante toutes les 5 secondes, réparties de façon égale. Des points sous la liste indiquent la page (« 1/3 ») et peuvent être touchés ; la liste s'arrête tant que le pointeur survole la carte, et survoler un bloc affiche la page de cette pièce.
+- 日本語：部屋カード：部屋のリストが長くても下が切れなくなりました。行の大きさはそのままで、すべての部屋が収まらない場合は入るだけ表示し、5秒ごとに次のページへ切り替えます（各ページに均等に配分）。リストの下の点がページ（「1/3」）を示し、タップで切り替えられます。カード上にカーソルがある間は止まり、ブロックにカーソルを合わせるとその部屋のページへ移ります。
+
+## v2.14.4
+
+- English: Chart cards: a previous year with only a single month of data (e.g. only December because recording started then) is no longer drawn as a small grey dot. A dashed line still appears as soon as there are two consecutive months; the value remains in the tooltip.
+- Deutsch: Diagrammkarten: Ein Vorjahr mit nur einem einzelnen Monat an Daten (z. B. nur Dezember, weil die Aufzeichnung erst dann begann) wird nicht mehr als kleiner grauer Punkt gezeichnet. Die gestrichelte Linie erscheint weiterhin, sobald zwei aufeinanderfolgende Monate da sind; der Wert bleibt im Tooltip.
+- Français : cartes graphiques : une année précédente avec un seul mois de données (par ex. seulement décembre, car l'enregistrement a commencé à ce moment-là) n'est plus dessinée comme un petit point gris. La ligne en pointillés apparaît toujours dès que deux mois consécutifs existent ; la valeur reste dans l'infobulle.
+- 日本語：グラフカード：前年のデータが1か月分しかない場合（記録を始めたのが12月だった場合など）、小さな灰色の点を描かないようにしました。連続する2か月分のデータがあれば、これまでどおり破線を表示します。値はツールチップで確認できます。
+
 ## v2.14.3
 
 - English: Chart cards: the y-axis now ends exactly at the highest value plus the headroom (5 %, `y_headroom`) instead of at the next round tick, so the curve fills the height; the grid lines and labels sit at round values below (e.g. 0 … 1,000 with the axis ending at 1,029 for a peak of 980 kWh, before up to 1,200). A right-hand axis (°C, kWp, kW, km) has its own tight range and its own labels and no longer shares the left grid lines; the outdoor temperature band fills the height, and the kWp axis keeps 10 % room above the line.

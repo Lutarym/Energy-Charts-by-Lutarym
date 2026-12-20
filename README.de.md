@@ -221,7 +221,10 @@ Kein Balkendiagramm. Ein isometrischer Grundriss in 3D: Jeder Raum ist ein
 Block, dessen Höhe seinem Jahresverbrauch entspricht, mit einem weichen
 Lichtschein am Boden. Die Blöcke wachsen beim Laden nach oben, der größte
 Verbraucher steht hinten und verdeckt nichts. Rechts steht die Rangliste mit
-kWh; „Sonstige“ (Hausverbrauch minus Räume) steht nur dort. Fährt man über
+kWh; „Sonstige“ (Hausverbrauch minus Räume) steht nur dort. Passen nicht alle
+Räume in die Höhe, blättert die Liste alle 5 Sekunden eine Seite weiter; die
+Punkte darunter zeigen die Seite und lassen sich antippen, und über der Karte
+bleibt sie stehen. Fährt man über
 einen Block oder eine Zeile, wird der Raum hervorgehoben und zeigt kWh,
 Anteil und, falls eingerichtet, die Live-Leistung. Die Zeile unter dem Titel
 zeigt Jahressumme, Netzbezug und PV-Eigenverbrauch. Konfiguration:

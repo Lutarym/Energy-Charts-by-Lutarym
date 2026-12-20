@@ -62,7 +62,7 @@
  * plus optional overrides can be chosen conveniently in the visual editor.
  */
 
-const CARD_VERSION = "2.14.3";
+const CARD_VERSION = "2.15.0";
 
 // ── Simple i18n helper (falls back to English) ─────────────────────────
 
@@ -77,6 +77,7 @@ const I18N = {
     rmPvShort: 'PV',
     rmPvUsedLabel: 'PV self-used',
     rmOtherLabel: 'Other',
+    rmPage: 'Page {n}',
     rmWsError: 'WebSocket error: {msg}',
     rmEditorTotalEntity: 'Total energy entity (optional)',
     rmEditorTotalHint: 'Grid import meter (e.g. OBIS 1.8.0). Leave empty for rooms-only (share of rooms sum, no "Other").',
@@ -236,6 +237,7 @@ const I18N = {
     rmPvShort: 'PV',
     rmPvUsedLabel: 'PV-Eigenverbrauch',
     rmOtherLabel: 'Sonstige',
+    rmPage: 'Seite {n}',
     rmWsError: 'WebSocket-Fehler: {msg}',
     rmEditorTotalEntity: 'Gesamt-Energie-Entity (optional)',
     rmEditorTotalHint: 'Netzbezugs-Zähler (z. B. OBIS 1.8.0). Leer lassen = nur Räume (Anteil an Raum-Summe, kein "Sonstiges").',
@@ -395,6 +397,7 @@ const I18N = {
     rmPvShort: 'PV',
     rmPvUsedLabel: 'PV autoconsommé',
     rmOtherLabel: 'Autres',
+    rmPage: 'Page {n}',
     rmWsError: 'Erreur WebSocket : {msg}',
     rmEditorTotalEntity: 'Entité énergie totale (facultatif)',
     rmEditorTotalHint: 'Compteur de soutirage réseau (p. ex. OBIS 1.8.0). Laisser vide pour n\'afficher que les pièces (part du total des pièces, sans « Autres »).',
@@ -554,6 +557,7 @@ const I18N = {
     rmPvShort: '太陽光',
     rmPvUsedLabel: '太陽光の自家消費',
     rmOtherLabel: 'その他',
+    rmPage: '{n} ページ',
     rmWsError: 'WebSocketエラー：{msg}',
     rmEditorTotalEntity: '全体の電力量エンティティ（任意）',
     rmEditorTotalHint: '系統購入電力のメーター（例：OBIS 1.8.0）。空欄の場合は部屋のみを表示します（部屋合計に対する割合、「その他」なし）。',
@@ -1723,6 +1727,7 @@ class EnergyChartsByLutarym extends HTMLElement {
 
   disconnectedCallback() {
     this._ro?.disconnect();
+    if (this._rmTimer) { clearInterval(this._rmTimer); this._rmTimer = 0; }
     if (this._roFrame) { cancelAnimationFrame(this._roFrame); this._roFrame = 0; }
     // Laufende Abrufe werden hier bewusst NICHT verworfen. Eine Karte kann
     // aus der Seite genommen und wieder eingesetzt werden. Wurde der Abruf
@@ -3215,12 +3220,36 @@ class EnergyChartsByLutarym extends HTMLElement {
     } else {
       const svgW = Math.max(120, px - 36 - legW - 10);
       const svgH = Math.max(120, this._cardHeight() - 32 - 58);
-      const legend = items.map((x, i) => `<div class="rm-lr${x.other ? ' rm-o' : ''}" data-i="${i}" data-tip="${tipOf(x)}">
+      // Seitenweise Liste (seit 2.15.0): Die Zeilen behalten ihre volle
+      // Groesse. Passen nicht alle Raeume in die Hoehe, zeigt die Liste
+      // so viele wie hineinpassen und blaettert alle 5 Sekunden weiter;
+      // Punkte unten zeigen die Seite und lassen sich antippen.
+      const rowH = 19, dotsH = 16;
+      const legH = Math.max(rowH, svgH);
+      const maxPer = items.length <= Math.floor(legH / rowH) ? Math.max(1, items.length)
+        : Math.max(1, Math.floor((legH - dotsH) / rowH));
+      // Gleichmaessig verteilen, damit die letzte Seite nicht fast leer ist.
+      const pages = Math.max(1, Math.ceil(items.length / maxPer));
+      const per = Math.max(1, Math.ceil(items.length / pages));
+      this._rmPer = per;
+      this._rmPages = pages;
+      if (!(this._rmPage < pages)) this._rmPage = 0;
+      const rowHtml = (x, i) => `<div class="rm-lr${x.other ? ' rm-o' : ''}" data-i="${i}" data-tip="${tipOf(x)}">
           <i style="background:${x.color};box-shadow:0 0 6px ${x.color}"></i><span class="rm-n">${lutarymEsc(x.name)}</span>`
         + (showWatt ? `<span class="rm-w">${x.watt !== null ? fmt(x.watt, 0, 1) + ' W' : ''}</span>` : '')
-        + `<b>${x.kwh !== null && x.kwh !== undefined ? fmt(x.kwh, 0, 0) : (data ? '–' : '…')}</b></div>`).join('');
+        + `<b>${x.kwh !== null && x.kwh !== undefined ? fmt(x.kwh, 0, 0) : (data ? '–' : '…')}</b></div>`;
+      let legend = '';
+      for (let p = 0; p < pages; p++) {
+        legend += `<div class="rm-pg" data-p="${p}"${p === this._rmPage ? '' : ' hidden'}>`
+          + items.slice(p * per, (p + 1) * per).map((x, k) => rowHtml(x, p * per + k)).join('') + `</div>`;
+      }
+      const dots = pages > 1
+        ? `<div class="rm-dots">${Array.from({ length: pages }, (_, p) =>
+            `<button data-go="${p}" class="${p === this._rmPage ? 'on' : ''}" aria-label="${t(hass, 'rmPage', { n: p + 1 })}"></button>`).join('')}`
+          + `<span class="rm-pc">${this._rmPage + 1}/${pages}</span></div>`
+        : '';
       bodyHtml = `<div class="rm-iso">${this._rmIsoSvg(items, svgW, svgH, animate, tipOf)}</div>
-        <div class="rm-leg" style="width:${legW}px">${legend}</div>`;
+        <div class="rm-leg" style="width:${legW}px"><div class="rm-pages">${legend}</div>${dots}</div>`;
     }
 
     this.shadowRoot.innerHTML = `
@@ -3234,8 +3263,17 @@ class EnergyChartsByLutarym extends HTMLElement {
         .rm-body { flex:1 1 auto; min-height:0; display:flex; gap:10px; }
         .rm-iso { flex:1 1 auto; min-width:0; min-height:0; display:flex; color:var(--primary-text-color); }
         .rm-iso svg { width:100%; height:100%; overflow:visible; }
-        .rm-leg { flex:0 0 auto; display:flex; flex-direction:column; justify-content:center; gap:2px; min-width:0; }
-        .rm-lr { display:flex; align-items:center; gap:6px; font-size:12px; line-height:1.45; white-space:nowrap; color:var(--primary-text-color); min-width:0; cursor:default; }
+        .rm-leg { flex:0 0 auto; display:flex; flex-direction:column; min-width:0; }
+        .rm-pages { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:center; }
+        .rm-pg[hidden] { display:none; }
+        .rm-pg.rm-in { animation:rm-fade .35s ease both; }
+        @keyframes rm-fade { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
+        .rm-dots { flex:0 0 16px; display:flex; align-items:center; justify-content:flex-end; gap:0; }
+        .rm-dots button { width:16px; height:16px; padding:0; border:0; background:none; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+        .rm-dots button::after { content:""; width:6px; height:6px; border-radius:50%; background:var(--divider-color, rgba(128,128,128,.45)); transition:background .2s; }
+        .rm-dots button.on::after { background:${accent}; box-shadow:0 0 5px ${accent}; }
+        .rm-pc { font-size:10px; color:var(--secondary-text-color); margin-left:4px; font-variant-numeric:tabular-nums; }
+        .rm-lr { display:flex; align-items:center; gap:6px; font-size:12px; height:19px; line-height:19px; white-space:nowrap; color:var(--primary-text-color); min-width:0; cursor:default; }
         .rm-lr i { flex:0 0 auto; width:8px; height:8px; border-radius:50%; }
         .rm-n { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
         .rm-w { color:var(--secondary-text-color); font-size:11px; font-variant-numeric:tabular-nums; }
@@ -3247,7 +3285,7 @@ class EnergyChartsByLutarym extends HTMLElement {
         .rm-tip { position:absolute; z-index:3; pointer-events:none; opacity:0; transition:opacity .15s; white-space:nowrap; font-size:12px; padding:5px 9px; border-radius:8px; color:var(--primary-text-color); background:var(--card-background-color, var(--ha-card-background, #1c1c1e)); border:1px solid var(--divider-color, rgba(128,128,128,.3)); box-shadow:0 4px 14px rgba(0,0,0,.3); }
         @keyframes rm-rise { from { transform:scaleY(0); } to { transform:scaleY(1); } }
         .rm-anim .rm-blk { transform-box:fill-box; transform-origin:50% 100%; animation:rm-rise .8s cubic-bezier(.2,.8,.2,1) both; }
-        @media (prefers-reduced-motion: reduce) { .rm-anim .rm-blk { animation:none; } }
+        @media (prefers-reduced-motion: reduce) { .rm-anim .rm-blk, .rm-pg.rm-in { animation:none; } }
       </style>
       <ha-card>
         <div class="rm-title">${titleText}</div>
@@ -3256,6 +3294,39 @@ class EnergyChartsByLutarym extends HTMLElement {
         <div class="rm-tip"></div>
       </ha-card>`;
     this._rmBindHover();
+    this._rmPaging();
+  }
+
+  // Blaettern der Raumliste: alle 5 Sekunden eine Seite weiter, solange
+  // die Maus nicht ueber der Karte ist. Der Zeitgeber ueberlebt das
+  // Neuzeichnen (jede Leistungsaenderung zeichnet die Karte neu), damit
+  // die Seite nicht bei jedem Update zurueckspringt.
+  _rmPaging() {
+    if (!(this._rmPages > 1)) {
+      if (this._rmTimer) { clearInterval(this._rmTimer); this._rmTimer = 0; }
+      return;
+    }
+    if (!this._rmTimer) {
+      this._rmTimer = setInterval(() => {
+        if (this._rmHold || !this.isConnected || !(this._rmPages > 1)) return;
+        this._rmShowPage((this._rmPage + 1) % this._rmPages);
+      }, 5000);
+    }
+    const card = this.shadowRoot.querySelector('ha-card');
+    card?.querySelector('.rm-dots')?.addEventListener('click', e => {
+      const b = e.target.closest?.('[data-go]');
+      if (b) this._rmShowPage(+b.dataset.go);
+    });
+  }
+
+  _rmShowPage(p) {
+    if (p === this._rmPage) return;
+    this._rmPage = p;
+    const root = this.shadowRoot;
+    root.querySelectorAll('.rm-pg').forEach(g => { g.hidden = +g.dataset.p !== p; g.classList.toggle('rm-in', !g.hidden); });
+    root.querySelectorAll('.rm-dots [data-go]').forEach(b => b.classList.toggle('on', +b.dataset.go === p));
+    const pc = root.querySelector('.rm-pc');
+    if (pc) pc.textContent = `${p + 1}/${this._rmPages}`;
   }
 
   // Hervorheben beim Ueberfahren: Block und Legendenzeile eines Raums
@@ -3265,10 +3336,13 @@ class EnergyChartsByLutarym extends HTMLElement {
     const tip = this.shadowRoot.querySelector('.rm-tip');
     if (!card || !tip) return;
     const off = () => { card.classList.remove('rm-dim'); tip.style.opacity = '0'; };
+    card.addEventListener('mouseenter', () => { this._rmHold = true; });
     card.addEventListener('mouseover', e => {
       const el = e.target.closest?.('[data-i]');
       if (!el) { off(); return; }
       const i = el.dataset.i;
+      // Block eines Raums auf einer anderen Listenseite: dorthin blaettern.
+      if (this._rmPages > 1 && this._rmPer) this._rmShowPage(Math.floor(+i / this._rmPer));
       card.classList.add('rm-dim');
       card.querySelectorAll('[data-i]').forEach(q => q.classList.toggle('on', q.dataset.i === i));
       const src = card.querySelector(`.rm-lr[data-i="${i}"]`);
@@ -3282,7 +3356,7 @@ class EnergyChartsByLutarym extends HTMLElement {
       tip.style.left = x + 'px';
       tip.style.top = Math.max(4, e.clientY - b.top - 34) + 'px';
     });
-    card.addEventListener('mouseleave', off);
+    card.addEventListener('mouseleave', () => { off(); this._rmHold = false; });
   }
 
   // Zeichnet den isometrischen Grundriss. "Sonstige" bekommt keinen Block,
@@ -3552,11 +3626,11 @@ class EnergyChartsByLutarym extends HTMLElement {
     for (let s = 0; s < lastIndex; s++) {
       const col = this._seriesColor(s, N);
       segmentsOf(s, 11).forEach(seg => {
-        if (seg.length === 1) {
-          bars += `<circle ${NP} cx="${seg[0].x.toFixed(1)}" cy="${seg[0].y.toFixed(1)}" r="2.2" fill="${col}"/>`;
-        } else {
-          bars += `<path ${NP} d="${smooth(seg)}" fill="none" stroke="${col}" stroke-width="1.6" stroke-dasharray="5 4" stroke-linecap="round"/>`;
-        }
+        // Ein einzelner Vorjahresmonat ohne Nachbarn (z. B. nur Dezember,
+        // weil die Aufzeichnung erst dann begann) wird seit 2.14.4 nicht
+        // mehr als grauer Punkt gezeichnet; der Wert steht im Tooltip.
+        if (seg.length < 2) return;
+        bars += `<path ${NP} d="${smooth(seg)}" fill="none" stroke="${col}" stroke-width="1.6" stroke-dasharray="5 4" stroke-linecap="round"/>`;
       });
     }
 
