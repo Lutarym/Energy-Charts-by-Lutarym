@@ -30,9 +30,10 @@ Vorjahres. Es zählen nur Monate mit Daten in beiden Jahren, und die
 Abweichung erscheint erst ab 3 solchen vollen Monaten. Ist das Vorjahr
 unvollständig, stehen seine Monate dahinter, z. B. „2025 (Nov–Dez)“. Die
 Y-Achse endet knapp über dem höchsten Wert (5 % Kopffreiheit, `y_headroom`),
-die Kurve füllt also die Höhe; die Gitterlinien liegen bei runden Werten
-darunter. Eine rechte Achse (°C, kWp, kW, km) hat ihren eigenen engen Bereich
-und eigene Beschriftungen.
+die Kurve füllt also die Höhe. Oben auf der Skala steht der höchste Wert der
+Daten, darunter liegen die Gitterlinien bei runden Werten. Eine rechte Achse
+(°C, kWp, kW, km) hat ihren eigenen engen Bereich und eigene Beschriftungen,
+ebenfalls mit dem Höchstwert oben.
 
 Alle Kartentypen sind gleich groß: 5 Zeilen im Sections-Dashboard (312 px)
 und dieselbe Höhe im Masonry-Dashboard. Zieht man eine Karte im

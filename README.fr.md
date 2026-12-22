@@ -31,9 +31,10 @@ précédente. Seuls les mois avec des données les deux années comptent, et
 l'écart n'apparaît qu'à partir de 3 mois complets de ce type. Si l'année
 précédente est incomplète, ses mois sont indiqués, par ex. « 2025 (Nov–Déc) ».
 L'axe Y s'arrête juste au-dessus de la valeur la plus haute (5 % de marge,
-`y_headroom`), la courbe remplit donc la hauteur ; les lignes de grille sont à
-des valeurs rondes en dessous. Un axe de droite (°C, kWc, kW, km) a sa propre
-plage serrée et ses propres étiquettes.
+`y_headroom`), la courbe remplit donc la hauteur. Le haut de l'échelle indique
+la valeur la plus haute des données, les lignes de grille sont à des valeurs
+rondes en dessous. Un axe de droite (°C, kWc, kW, km) a sa propre plage serrée
+et ses propres étiquettes, avec lui aussi la valeur la plus haute en haut.
 
 Tous les types de carte ont la même taille : 5 lignes dans le tableau de bord
 sections (312 px) et la même hauteur dans le tableau de bord masonry. Si vous

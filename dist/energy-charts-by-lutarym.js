@@ -62,7 +62,7 @@
  * plus optional overrides can be chosen conveniently in the visual editor.
  */
 
-const CARD_VERSION = "2.15.0";
+const CARD_VERSION = "2.15.2";
 
 // ── Simple i18n helper (falls back to English) ─────────────────────────
 
@@ -2866,25 +2866,28 @@ class EnergyChartsByLutarym extends HTMLElement {
     return { fMonth, fAxis, fVal };
   }
 
-  // Zeilen der Summenzeile unter dem Titel, aus der Textlaenge geschaetzt.
-  // Vor dem Laden die laengste Form, damit der Platz nie zu knapp ist.
-  _summaryRows(px) {
-    const years = this._seriesYears || [];
-    const N = years.length || Math.max(1, (this._config.yearsBack ?? 1) + 1);
-    let texts;
-    if (this._seriesData && this._seriesData.length === N && N > 0) {
-      texts = years.map((y, i) => `${y}: ${this._formatSummary(this._summary(this._seriesData[i] || [], i))}` + (i === N - 1 && N > 1 ? ' +00,0 %' : ''));
-    } else {
-      texts = Array.from({ length: N }, (_, i) => (this._isRangeMode() ? '0000: Ø 100% (100–100%)' : '0000: 00.000 kWh') + (i === N - 1 && N > 1 ? ' +00,0 %' : ''));
-    }
-    const avail = Math.max((px || 400) - 36, 80);
-    let rowW = 0, rows = 1;
-    texts.forEach(txt => {
-      const w = 14 + txt.length * 7;
-      const adv = w + (rowW > 0 ? 14 : 0);
-      if (rowW > 0 && rowW + adv > avail) { rows++; rowW = w; } else rowW += adv;
-    });
-    return rows;
+  // Die Summenzeile unter dem Titel ist seit 2.15.1 immer genau eine
+  // Zeile (siehe _fitSummary). Vorher wurde die Zeilenzahl aus der
+  // Textlaenge geschaetzt; lag die Schaetzung daneben, sass die
+  // Monatsskala einer Karte hoeher oder tiefer als bei den anderen.
+  _summaryRows() {
+    return 1;
+  }
+
+  // Passt die Summenzeile in eine Zeile ein: erst die Schrift etwas
+  // kleiner, dann ohne Min-Max-Klammer, zuletzt ohne die hintersten
+  // Vorjahre (die stehen weiter im Tooltip). So liegt die Diagramm-
+  // flaeche bei allen Karten gleicher Groesse an derselben Stelle.
+  _fitSummary() {
+    const el = this.shadowRoot.querySelector('.ch-sum');
+    if (!el || !el.clientWidth) return;
+    const over = () => el.scrollWidth > el.clientWidth + 0.5;
+    let fs = 13;
+    while (over() && fs > 11) { fs -= 0.5; el.style.fontSize = `${fs}px`; }
+    if (over()) el.querySelectorAll('.ch-rng').forEach(x => { x.style.display = 'none'; });
+    while (over() && fs > 10) { fs -= 0.5; el.style.fontSize = `${fs}px`; }
+    const items = [...el.querySelectorAll('.ch-it')];
+    for (let i = items.length - 1; i > 0 && over(); i--) items[i].style.display = 'none';
   }
 
   // Height of title + summary row + chart padding — everything except the
@@ -2892,10 +2895,9 @@ class EnergyChartsByLutarym extends HTMLElement {
   // height remains for the chart itself.
   _nonChartOverhead(px) {
     const titleFontSize = this._config.titleFontSize || 14;
-    // Titel, Summenzeile (eine Zeile, bei vielen Jahren auf schmalen
-    // Karten zwei) und Diagrammabstand.
+    // Titel, Summenzeile (immer eine Zeile) und Diagrammabstand.
     const headerH = 16 + titleFontSize * 1.3;
-    const rows = this._summaryRows(px);
+    const rows = this._summaryRows();
     const subH = 3 + rows * 17 + (rows - 1) * 4;
     const chartPad = 4 + 10;
     return headerH + subH + chartPad;
@@ -3506,6 +3508,7 @@ class EnergyChartsByLutarym extends HTMLElement {
         tVals = monthly.flatMap(m => m ? [m.mean, m.min, m.max] : []).filter(v => v != null);
       }
       rData = { lo: tVals.length ? Math.min(...tVals) : -10, hi: tVals.length ? Math.max(...tVals) : 20 };
+      if (tVals.length) rData.peak = rData.hi;
     } else if (showRightAxis) {
       const peakVals = hasPeakPower
         ? (this._peakPowerData || []).flat().filter(v => v != null && v >= 0)
@@ -3514,8 +3517,10 @@ class EnergyChartsByLutarym extends HTMLElement {
         ? (this._distanceData || []).flat().filter(v => v != null && v >= 0)
         : [];
       const candidates = kwp != null ? [...peakVals, kwp] : [...peakVals, ...distanceVals];
+      const top = candidates.length ? Math.max(...candidates) : (kwp || 1);
       // 10 % Luft: die kWp-Linie und ihr Label sollen nicht am oberen Rand kleben.
-      rData = { lo: 0, hi: (candidates.length ? Math.max(...candidates) : (kwp || 1)) * 1.1, zero: true };
+      // Die kWp-Linie traegt ihr eigenes Label, daher dort kein Hoechstwert.
+      rData = { lo: 0, hi: top * 1.1, zero: true, peak: (kwp == null && candidates.length && top > 0) ? top : null };
     }
     // Teilstriche fuer einen Bereich lo..hi: runder Schritt mit moeglichst
     // 4 (3 bis 5) beschrifteten Werten innerhalb des Bereichs.
@@ -3536,7 +3541,7 @@ class EnergyChartsByLutarym extends HTMLElement {
     // Werten darunter. Vorher endete z. B. die Waermepumpe mit 980 kWh bei
     // 1.200 oder 1.250. Die rechte Achse (°C, kWp, kW, km) hat ihren eigenen
     // engen Bereich mit eigener Beschriftung, ohne eigene Gitterlinien.
-    let maxVal, yStep;
+    let maxVal, yStep, peakTop = null;
     if (this._config.yMax != null && this._config.yMax > 0) {
       maxVal = this._config.yMax;
       yStep = maxVal / (TICKS_TARGET + 1);
@@ -3544,8 +3549,10 @@ class EnergyChartsByLutarym extends HTMLElement {
       maxVal = this._preset.fixedMax;
       yStep = lutarymNiceStep(maxVal / 5);
     } else {
-      maxVal = peakOf() * headroomFactor || 1;
+      peakTop = peakOf();
+      maxVal = peakTop * headroomFactor || 1;
       yStep = ticksFor(0, maxVal);
+      if (!(peakTop > 0)) peakTop = null;
     }
     const TICKS = Math.max(1, Math.floor(maxVal / yStep + 1e-9));
     // Nachkommastellen der Achsenbeschriftung aus der Schrittweite, damit
@@ -3570,11 +3577,24 @@ class EnergyChartsByLutarym extends HTMLElement {
     const yForRight = v => pad.top + plotH - ((v - rightMin) / (rightMax - rightMin)) * plotH;
 
     let grid = '', yLabels = '', yLabelsRight = '';
+    // Seit 2.15.2 steht oben auf der Skala der Hoechstwert der Daten
+    // (Stephans Wunsch): eine Gitterlinie mit Beschriftung genau auf der
+    // Spitze. Vorher endete die Achse 5 % darueber ohne Zahl, und je nach
+    // Spitze stand oben ein runder Wert oder eine leere Luecke. Runde
+    // Teilstriche, die der Spitze zu nahe kommen, entfallen.
+    const peakDec = v => this._preset.decimals ?? (v < 10 ? 1 : 0);
+    const yPeak = peakTop != null ? pad.top + plotH - (peakTop / maxVal) * plotH : null;
+    const nearPeak = y => yPeak != null && (y < yPeak || Math.abs(y - yPeak) < fAxis * 1.8);
     for (let i = 0; i <= TICKS; i++) {
       const v = Math.min(yStep * i, maxVal);
       const y = pad.top + plotH - (v / maxVal) * plotH;
+      if (i > 0 && nearPeak(y)) continue;
       if (i > 0) grid += `<line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${pad.left + plotW}" y2="${y.toFixed(1)}" stroke="var(--divider-color)" stroke-width="0.6" opacity="0.7"/>`;
       yLabels += `<text x="${pad.left - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="${fAxis}" fill="var(--secondary-text-color)" opacity="0.8">${lutarymFmt(this._hass, v, tickDec, tickDec)}</text>`;
+    }
+    if (yPeak != null) {
+      grid += `<line x1="${pad.left}" y1="${yPeak.toFixed(1)}" x2="${pad.left + plotW}" y2="${yPeak.toFixed(1)}" stroke="var(--divider-color)" stroke-width="0.6" opacity="0.7"/>`;
+      yLabels += `<text x="${pad.left - 6}" y="${(yPeak + 4).toFixed(1)}" text-anchor="end" font-size="${fAxis}" fill="var(--secondary-text-color)" opacity="0.8">${lutarymFmt(this._hass, peakTop, peakDec(peakTop), peakDec(peakTop))}</text>`;
     }
     if (showRightAxis) {
       let rDec = 0;
@@ -3585,7 +3605,13 @@ class EnergyChartsByLutarym extends HTMLElement {
         if (y < pad.top + fAxis * 0.4 || y > pad.top + plotH + 1) continue;
         // Kein Teilstrich-Label, wo das kWp-Label steht (es ueberlappte).
         if (kwp != null && Math.abs(y - (yForRight(Math.min(kwp, rightMax)) - 4)) < fAxis + 2) continue;
+        if (rData.peak != null && (y < yForRight(rData.peak) || Math.abs(y - yForRight(rData.peak)) < fAxis * 1.8)) continue;
         yLabelsRight += `<text x="${(pad.left + plotW + 6).toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="start" font-size="${fAxis}" fill="var(--secondary-text-color)">${lutarymFmt(this._hass, Math.abs(v) < 1e-9 ? 0 : v, rDec, rDec)}</text>`;
+      }
+      // Hoechstwert auch rechts (Temperatur, Spitzenleistung, Strecke).
+      if (rData.peak != null) {
+        const pd = Math.max(rDec, Math.abs(rData.peak) < 10 ? 1 : 0);
+        yLabelsRight += `<text x="${(pad.left + plotW + 6).toFixed(1)}" y="${(yForRight(rData.peak) + 4).toFixed(1)}" text-anchor="start" font-size="${fAxis}" fill="var(--secondary-text-color)">${lutarymFmt(this._hass, rData.peak, pd, pd)}</text>`;
       }
     }
 
@@ -3937,7 +3963,7 @@ class EnergyChartsByLutarym extends HTMLElement {
       const suffix = this._preset.valueSuffix;
       const meanStr = val.mean != null ? this._num(val.mean, 0) : '–';
       if (val.min != null && val.max != null) {
-        return `Ø ${meanStr}${suffix} (${this._num(val.min, 0)}–${this._num(val.max, 0)}${suffix})`;
+        return `Ø ${meanStr}${suffix}<span class="ch-rng"> (${this._num(val.min, 0)}–${this._num(val.max, 0)}${suffix})</span>`;
       }
       return `Ø ${meanStr}${suffix}`;
     }
@@ -4139,10 +4165,10 @@ class EnergyChartsByLutarym extends HTMLElement {
           flex-shrink: 0;
           min-width: 0;
         }
-        .ch-sum { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 5px 18px 2px; font-size: 13px; color: var(--secondary-text-color); flex-shrink: 0; min-width: 0; }
+        .ch-sum { display: flex; flex-wrap: nowrap; gap: 4px 14px; padding: 5px 18px 2px; font-size: 13px; line-height: 17px; color: var(--secondary-text-color); flex-shrink: 0; min-width: 0; overflow: hidden; }
         .ch-it { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
         .ch-it strong { color: var(--primary-text-color); font-weight: 600; }
-        .ch-dl { font-size: 12px; font-weight: 600; }
+        .ch-dl { font-size: 0.92em; font-weight: 600; }
         .ch-dl.good { color: var(--success-color, #22c55e); }
         .ch-dl.bad { color: var(--error-color, #ef4444); }
         .dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
@@ -4181,6 +4207,7 @@ class EnergyChartsByLutarym extends HTMLElement {
       if (this._hass && this._dataReady()) this._fetchData(true);
     });
 
+    this._fitSummary();
     this._attachTooltipHandlers();
   }
 
