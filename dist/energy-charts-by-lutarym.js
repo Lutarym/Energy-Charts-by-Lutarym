@@ -62,7 +62,7 @@
  * plus optional overrides can be chosen conveniently in the visual editor.
  */
 
-const CARD_VERSION = "2.16.0";
+const CARD_VERSION = "2.16.1";
 
 // ── Simple i18n helper (falls back to English) ─────────────────────────
 
@@ -3446,13 +3446,13 @@ class EnergyChartsByLutarym extends HTMLElement {
     // there — a fixed pixel offset isn't enough since fAxis scales with card
     // width/height (a wider card gets bigger axis text, which needs more
     // room, or "14.4 kWp" clips and its trailing "p" silently disappears).
-    let pad = lp.pad;
-    if (showRightAxis) {
-      const kwpLabelChars = kwp != null ? String(kwp).length : 0;
-      const rightChars = Math.max(kwpLabelChars, 5); // room for tick labels like "17.5" or "-10" too
-      const rightExtra = Math.ceil(rightChars * fAxis * 0.62) + 10;
-      pad = { ...lp.pad, right: lp.pad.right + rightExtra };
-    }
+    // Seit 2.16.1 reservieren ALLE Diagrammkarten rechts denselben Rand,
+    // auch ohne rechte Achse. So liegen Monatsskala, Monatsabstaende und
+    // Zeichenflaeche auf jeder Karte gleicher Breite exakt gleich; vorher
+    // war die Waermepumpe (°C-Achse) gestauchter als die anderen Karten.
+    const rightChars = 5; // Platz fuer "14,4", "-10", "17,5" und die Einheit
+    const rightExtra = Math.ceil(rightChars * fAxis * 0.62) + 10;
+    const pad = { ...lp.pad, right: lp.pad.right + rightExtra };
 
     const W     = px;
     const plotW = W - pad.left - pad.right;

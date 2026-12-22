@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.16.1
+
+- English: Chart cards: the month scale is now identical on every card of the same width: same start, same end, same spacing between months, same font and size. Every chart card reserves the same right margin, with or without a right-hand axis; before, cards with a °C or kWp axis (heat pump, air conditioning, PV) had a narrower, squeezed month scale.
+- Deutsch: Diagrammkarten: Die Monatsskala ist jetzt auf allen Karten gleicher Breite identisch: gleicher Anfang, gleiches Ende, gleiche Abstände zwischen den Monaten, gleiche Schrift und Schriftgröße. Jede Diagrammkarte hält rechts denselben Rand frei, mit oder ohne rechte Achse; bisher war die Monatsskala bei Karten mit °C- oder kWp-Achse (Wärmepumpe, Klimaanlage, PV) schmaler und gestaucht.
+- Français : cartes graphiques : l'échelle des mois est désormais identique sur toutes les cartes de même largeur : même début, même fin, même espacement entre les mois, même police et même taille. Chaque carte graphique réserve la même marge à droite, avec ou sans axe de droite ; auparavant, les cartes avec un axe °C ou kWc (pompe à chaleur, climatisation, PV) avaient une échelle des mois plus étroite et tassée.
+- 日本語：グラフカード：同じ幅のカードでは、月の目盛りがすべて同一になりました（始点、終点、月の間隔、フォントと文字サイズ）。右側の軸の有無にかかわらず、すべてのグラフカードが右側に同じ余白を確保します。従来は °C や kWp の軸があるカード（ヒートポンプ、エアコン、PV）だけ月の目盛りが狭く詰まっていました。
+
 ## v2.16.0
 
 - English: New release with the state of 2.15.2 (one-line summary, same scale position on all chart cards, highest value at the top of the scale, paged room list from 2.15.0). Released as a new minor version so that HACS and the browser cache load the card reliably. New `.gitattributes` keeps all text files at LF line endings, so GitHub Desktop on Windows no longer warns about LF/CRLF when committing.
