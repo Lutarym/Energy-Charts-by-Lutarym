@@ -62,7 +62,7 @@
  * plus optional overrides can be chosen conveniently in the visual editor.
  */
 
-const CARD_VERSION = "2.16.1";
+const CARD_VERSION = "2.16.2";
 
 // ── Simple i18n helper (falls back to English) ─────────────────────────
 
@@ -3446,16 +3446,17 @@ class EnergyChartsByLutarym extends HTMLElement {
     // there — a fixed pixel offset isn't enough since fAxis scales with card
     // width/height (a wider card gets bigger axis text, which needs more
     // room, or "14.4 kWp" clips and its trailing "p" silently disappears).
-    // Seit 2.16.1 reservieren ALLE Diagrammkarten rechts denselben Rand,
-    // auch ohne rechte Achse. So liegen Monatsskala, Monatsabstaende und
-    // Zeichenflaeche auf jeder Karte gleicher Breite exakt gleich; vorher
-    // war die Waermepumpe (°C-Achse) gestauchter als die anderen Karten.
-    const rightChars = 5; // Platz fuer "14,4", "-10", "17,5" und die Einheit
-    const rightExtra = Math.ceil(rightChars * fAxis * 0.62) + 10;
-    const pad = { ...lp.pad, right: lp.pad.right + rightExtra };
+    // Alle Diagrammkarten haben rechts denselben schmalen Rand, damit die
+    // Monatsskala ueberall identisch ist und das Diagramm fast die ganze
+    // Breite nutzt (Stephans Wunsch, 2.16.2). Die Beschriftung einer
+    // rechten Achse (°C, kWp, kW, km) steht deshalb innen am rechten Rand
+    // der Zeichenflaeche, mit einem Hintergrund-Rand fuer die Lesbarkeit.
+    const pad = { ...lp.pad };
 
     const W     = px;
     const plotW = W - pad.left - pad.right;
+    const rX = (pad.left + plotW - 2).toFixed(1);
+    const halo = 'stroke="var(--ha-card-background, var(--card-background-color, #1c1c1c))" stroke-width="3" stroke-linejoin="round" paint-order="stroke"';
     const plotH = H - pad.top - pad.bottom;
     const slotW = plotW / 12;
 
@@ -3606,12 +3607,12 @@ class EnergyChartsByLutarym extends HTMLElement {
         // Kein Teilstrich-Label, wo das kWp-Label steht (es ueberlappte).
         if (kwp != null && Math.abs(y - (yForRight(Math.min(kwp, rightMax)) - 4)) < fAxis + 2) continue;
         if (rData.peak != null && (y < yForRight(rData.peak) || Math.abs(y - yForRight(rData.peak)) < fAxis * 1.8)) continue;
-        yLabelsRight += `<text x="${(pad.left + plotW + 6).toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="start" font-size="${fAxis}" fill="var(--secondary-text-color)">${lutarymFmt(this._hass, Math.abs(v) < 1e-9 ? 0 : v, rDec, rDec)}</text>`;
+        yLabelsRight += `<text x="${rX}" y="${(y + 4).toFixed(1)}" text-anchor="end" ${halo} font-size="${fAxis}" fill="var(--secondary-text-color)">${lutarymFmt(this._hass, Math.abs(v) < 1e-9 ? 0 : v, rDec, rDec)}</text>`;
       }
       // Hoechstwert auch rechts (Temperatur, Spitzenleistung, Strecke).
       if (rData.peak != null) {
         const pd = Math.max(rDec, Math.abs(rData.peak) < 10 ? 1 : 0);
-        yLabelsRight += `<text x="${(pad.left + plotW + 6).toFixed(1)}" y="${(yForRight(rData.peak) + 4).toFixed(1)}" text-anchor="start" font-size="${fAxis}" fill="var(--secondary-text-color)">${lutarymFmt(this._hass, rData.peak, pd, pd)}</text>`;
+        yLabelsRight += `<text x="${rX}" y="${(yForRight(rData.peak) + 4).toFixed(1)}" text-anchor="end" ${halo} font-size="${fAxis}" fill="var(--secondary-text-color)">${lutarymFmt(this._hass, rData.peak, pd, pd)}</text>`;
       }
     }
 
@@ -3755,7 +3756,7 @@ class EnergyChartsByLutarym extends HTMLElement {
     const rightUnit = hasTemperature ? '°C'
       : (kwp != null ? t(this._hass, 'unitKwp') : (hasDistance ? 'km' : 'kW'));
     const unitLabelRight = showRightAxis
-      ? `<text x="${(pad.left + plotW + 4).toFixed(1)}" y="${(pad.top - 13).toFixed(1)}" text-anchor="start" font-size="${fAxis}" fill="var(--secondary-text-color)">${rightUnit}</text>`
+      ? `<text x="${rX}" y="${(pad.top - 13).toFixed(1)}" text-anchor="end" font-size="${fAxis}" fill="var(--secondary-text-color)">${rightUnit}</text>`
       : '';
     if (kwp != null) {
       const yKwp = yForRight(Math.min(kwp, rightMax));
@@ -3763,7 +3764,7 @@ class EnergyChartsByLutarym extends HTMLElement {
       // repeating it on every line/value would just be noise.
       kwpLine = `
         <line x1="${pad.left}" y1="${yKwp.toFixed(1)}" x2="${(pad.left + plotW).toFixed(1)}" y2="${yKwp.toFixed(1)}" stroke="${colorText}" stroke-width="1" stroke-dasharray="5 3" opacity="0.85"/>
-        <text x="${(pad.left + plotW + 6).toFixed(1)}" y="${(yKwp - 4).toFixed(1)}" text-anchor="start" font-size="${fAxis}" fill="${colorText}">${lutarymFmt(this._hass, kwp, 0, 2)}</text>
+        <text x="${rX}" y="${(yKwp - 4).toFixed(1)}" text-anchor="end" ${halo} font-size="${fAxis}" fill="${colorText}">${lutarymFmt(this._hass, kwp, 0, 2)}</text>
       `;
     }
 

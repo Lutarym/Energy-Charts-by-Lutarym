@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.16.2
+
+- English: Chart cards: the chart now uses almost the full card width again, with the same narrow right margin on every card, so the month scale stays identical everywhere. The labels of a right-hand axis (°C, kWp, kW, km) and the kWp label sit inside the right edge of the chart, with a background outline for legibility. 2.16.1 had reserved an empty right margin on every card instead.
+- Deutsch: Diagrammkarten: Das Diagramm nutzt wieder fast die ganze Kartenbreite, mit demselben schmalen rechten Rand auf jeder Karte, die Monatsskala bleibt also überall identisch. Die Beschriftung einer rechten Achse (°C, kWp, kW, km) und das kWp-Label stehen innen am rechten Rand des Diagramms, mit einem Hintergrundrand für die Lesbarkeit. 2.16.1 hatte stattdessen auf jeder Karte rechts einen leeren Rand freigehalten.
+- Français : cartes graphiques : le graphique utilise de nouveau presque toute la largeur de la carte, avec la même marge droite étroite sur chaque carte ; l'échelle des mois reste donc identique partout. Les étiquettes d'un axe de droite (°C, kWc, kW, km) et l'étiquette kWc sont placées à l'intérieur du bord droit du graphique, avec un contour de fond pour la lisibilité. La 2.16.1 réservait à la place une marge droite vide sur chaque carte.
+- 日本語：グラフカード：グラフが再びカードの幅をほぼいっぱいに使うようになりました。どのカードも右側の余白は同じ狭さなので、月の目盛りはすべて同一のままです。右側の軸（°C、kWp、kW、km）の目盛りと kWp のラベルは、読みやすいよう背景の縁取りを付けてグラフの右端の内側に表示します。2.16.1 では代わりにすべてのカードの右側に空白を確保していました。
+
 ## v2.16.1
 
 - English: Chart cards: the month scale is now identical on every card of the same width: same start, same end, same spacing between months, same font and size. Every chart card reserves the same right margin, with or without a right-hand axis; before, cards with a °C or kWp axis (heat pump, air conditioning, PV) had a narrower, squeezed month scale.
