@@ -1,0 +1,6 @@
+# Alle Textdateien mit LF-Zeilenenden, auch unter Windows (GitHub Desktop
+# meldet sonst beim Commit LF/CRLF-Warnungen). Bilder sind binaer.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.gif binary

@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.16.0
+
+- English: New release with the state of 2.15.2 (one-line summary, same scale position on all chart cards, highest value at the top of the scale, paged room list from 2.15.0). Released as a new minor version so that HACS and the browser cache load the card reliably. New `.gitattributes` keeps all text files at LF line endings, so GitHub Desktop on Windows no longer warns about LF/CRLF when committing.
+- Deutsch: Neue Version mit dem Stand von 2.15.2 (einzeilige Summenzeile, gleiche Skalenposition auf allen Diagrammkarten, Höchstwert oben auf der Skala, seitenweise Raumliste aus 2.15.0). Als neue Nebenversion veröffentlicht, damit HACS und der Browser-Cache die Karte sicher neu laden. Neue `.gitattributes` hält alle Textdateien bei LF-Zeilenenden, GitHub Desktop unter Windows warnt beim Commit nicht mehr vor LF/CRLF.
+- Français : nouvelle version reprenant l'état de 2.15.2 (ligne de résumé sur une ligne, même position d'échelle sur toutes les cartes graphiques, valeur maximale en haut de l'échelle, liste des pièces paginée de 2.15.0). Publiée comme nouvelle version mineure pour que HACS et le cache du navigateur rechargent la carte de façon fiable. Un nouveau `.gitattributes` garde tous les fichiers texte en fins de ligne LF, GitHub Desktop sous Windows n'avertit plus des LF/CRLF lors du commit.
+- 日本語：2.15.2 の内容をまとめた新しいリリースです（1行の集計行、すべてのグラフカードで同じ目盛り位置、目盛りの一番上に最大値、2.15.0 のページ切り替え式の部屋リスト）。HACS とブラウザーのキャッシュが確実にカードを読み込み直すよう、新しいマイナーバージョンとして公開しました。新しい `.gitattributes` ですべてのテキストファイルの改行をLFに統一したので、Windows の GitHub Desktop でコミット時にLF/CRLFの警告が出なくなります。
+
 ## v2.15.2
 
 - English: Chart cards: the top of the scale now shows the highest value of the data, on its own grid line right at the peak (e.g. 790 kWh, 228 kWh, COP 4.70). Before, the axis ended 5 % above the peak without a number, so depending on the peak there was a round value at the top or an unlabelled gap. Round ticks too close to the peak are left out. The right-hand axis also shows its highest value (warmest °C, highest peak power or distance); the kWp line keeps its own label. Percentage cards with a fixed 0–100 % scale keep 100 at the top.

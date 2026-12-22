@@ -62,7 +62,7 @@
  * plus optional overrides can be chosen conveniently in the visual editor.
  */
 
-const CARD_VERSION = "2.15.2";
+const CARD_VERSION = "2.16.0";
 
 // ── Simple i18n helper (falls back to English) ─────────────────────────
 
