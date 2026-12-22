@@ -1,5 +1,19 @@
 # Changelog
 
+## v2.16.4
+
+- English: Chart cards: the chart now reaches the card edges; the chart area no longer has its own side padding on top of the card's. The left scale sits close to the card edge, January moves about 15 px further left and December about 10 px further right than in 2.16.3, so the months are spread more widely. The right-hand scale still sits next to December with the same narrow margin on every card, so the month scale stays identical everywhere.
+- Deutsch: Diagrammkarten: Das Diagramm reicht jetzt bis an den Kartenrand; der Diagrammbereich hat keinen eigenen seitlichen Innenabstand mehr zusätzlich zu dem der Karte. Die linke Skala steht dicht am Kartenrand, der Januar rückt gegenüber 2.16.3 etwa 15 px nach links, der Dezember etwa 10 px nach rechts, die Monate stehen also weiter auseinander. Die rechte Skala steht weiter neben dem Dezember, mit demselben schmalen Rand auf jeder Karte; die Monatsskala bleibt überall identisch.
+- Français : cartes graphiques : le graphique s'étend désormais jusqu'aux bords de la carte ; la zone du graphique n'a plus de marge latérale propre en plus de celle de la carte. L'échelle de gauche est proche du bord, janvier se déplace d'environ 15 px vers la gauche et décembre d'environ 10 px vers la droite par rapport à la 2.16.3, les mois sont donc plus espacés. L'échelle de droite reste à côté de décembre, avec la même marge étroite sur chaque carte ; l'échelle des mois reste identique partout.
+- 日本語：グラフカード：グラフがカードの端まで広がるようになりました。グラフ領域には、カード自体の余白に加えた独自の左右余白がなくなりました。左の目盛りはカードの端近くに置き、2.16.3と比べて1月は約15 px左へ、12月は約10 px右へ移動したので、月の間隔が広くなります。右側の目盛りは引き続き12月の隣にあり、どのカードも同じ狭い余白なので、月の目盛りはすべて同一のままです。
+
+## v2.16.3
+
+- English: Chart cards: the right-hand scale (°C, kWp, kW, km) sits to the right of December again and no longer covers the curve, points or the month. All chart cards keep the same narrow right margin for it, so the month scale stays identical everywhere. January and December now sit close to the chart edges instead of in the middle of twelve columns, so the curve moves closer to the left scale and the chart uses more of the width; the left labels also sit 2 px closer.
+- Deutsch: Diagrammkarten: Die rechte Skala (°C, kWp, kW, km) steht wieder rechts neben dem Dezember und überdeckt weder Kurve, Punkte noch den Monat. Alle Diagrammkarten halten dafür rechts denselben schmalen Rand frei, die Monatsskala bleibt also überall identisch. Januar und Dezember sitzen jetzt nah am Diagrammrand statt mittig in zwölf Spalten, die Kurve rückt dadurch näher an die linke Skala und nutzt mehr Breite; die linke Beschriftung steht außerdem 2 px näher.
+- Français : cartes graphiques : l'échelle de droite (°C, kWc, kW, km) est de nouveau placée à droite de décembre et ne recouvre plus la courbe, les points ni le mois. Toutes les cartes graphiques gardent pour elle la même marge droite étroite ; l'échelle des mois reste donc identique partout. Janvier et décembre sont désormais près des bords du graphique au lieu d'être centrés dans douze colonnes ; la courbe se rapproche de l'échelle de gauche et utilise davantage la largeur, et les étiquettes de gauche sont 2 px plus près.
+- 日本語：グラフカード：右側の目盛り（°C、kWp、kW、km）を再び12月の右側に置き、曲線や点、月のラベルに重ならないようにしました。そのため、すべてのグラフカードが右側に同じ狭い余白を確保し、月の目盛りはどのカードでも同一のままです。1月と12月を12列の中央ではなくグラフの端近くに置くようにしたので、曲線が左の目盛りに近づき、幅をより広く使います。左側のラベルも2 px近づけました。
+
 ## v2.16.2
 
 - English: Chart cards: the chart now uses almost the full card width again, with the same narrow right margin on every card, so the month scale stays identical everywhere. The labels of a right-hand axis (°C, kWp, kW, km) and the kWp label sit inside the right edge of the chart, with a background outline for legibility. 2.16.1 had reserved an empty right margin on every card instead.

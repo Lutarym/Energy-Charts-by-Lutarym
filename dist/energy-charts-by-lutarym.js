@@ -62,7 +62,7 @@
  * plus optional overrides can be chosen conveniently in the visual editor.
  */
 
-const CARD_VERSION = "2.16.2";
+const CARD_VERSION = "2.16.4";
 
 // ── Simple i18n helper (falls back to English) ─────────────────────────
 
@@ -3446,19 +3446,26 @@ class EnergyChartsByLutarym extends HTMLElement {
     // there — a fixed pixel offset isn't enough since fAxis scales with card
     // width/height (a wider card gets bigger axis text, which needs more
     // room, or "14.4 kWp" clips and its trailing "p" silently disappears).
-    // Alle Diagrammkarten haben rechts denselben schmalen Rand, damit die
-    // Monatsskala ueberall identisch ist und das Diagramm fast die ganze
-    // Breite nutzt (Stephans Wunsch, 2.16.2). Die Beschriftung einer
-    // rechten Achse (°C, kWp, kW, km) steht deshalb innen am rechten Rand
-    // der Zeichenflaeche, mit einem Hintergrund-Rand fuer die Lesbarkeit.
-    const pad = { ...lp.pad };
+    // Seit 2.16.4 reicht die Zeichenflaeche bis an den Kartenrand (der
+    // Diagrammbereich hat keinen seitlichen Innenabstand mehr). Links steht
+    // die Skala dicht am Rand, rechts halten ALLE Diagrammkarten denselben
+    // schmalen Rand fuer eine zweite Skala (°C, kWp, kW, km) frei, die
+    // rechts neben dem Dezember steht. So ist die Monatsskala auf jeder
+    // Karte gleicher Breite identisch und das Diagramm nutzt fast die
+    // ganze Breite.
+    const cw = fAxis * 0.58;   // Breite einer Ziffer
+    const pad = { ...lp.pad, left: Math.round(8 + 4.2 * cw), right: Math.round(8 + 3 * cw) };
 
     const W     = px;
     const plotW = W - pad.left - pad.right;
-    const rX = (pad.left + plotW - 2).toFixed(1);
-    const halo = 'stroke="var(--ha-card-background, var(--card-background-color, #1c1c1c))" stroke-width="3" stroke-linejoin="round" paint-order="stroke"';
+    const rX = (pad.left + plotW + 4).toFixed(1);
     const plotH = H - pad.top - pad.bottom;
-    const slotW = plotW / 12;
+    // Monate von Rand zu Rand statt mittig in zwoelf Spalten (2.16.3): Januar
+    // und Dezember sitzen nur so weit innen, dass ihre Beschriftung passt.
+    // So rueckt die Kurve naeher an die linke Skala und an die rechte.
+    const mInset = Math.max(8, Math.round(fMonth * 0.85));
+    const slotW = (plotW - 2 * mInset) / 11;
+    const mX = m => pad.left + mInset + m * slotW;
 
     const years  = this._seriesYears;
     const series = this._seriesData;
@@ -3591,11 +3598,11 @@ class EnergyChartsByLutarym extends HTMLElement {
       const y = pad.top + plotH - (v / maxVal) * plotH;
       if (i > 0 && nearPeak(y)) continue;
       if (i > 0) grid += `<line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${pad.left + plotW}" y2="${y.toFixed(1)}" stroke="var(--divider-color)" stroke-width="0.6" opacity="0.7"/>`;
-      yLabels += `<text x="${pad.left - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="${fAxis}" fill="var(--secondary-text-color)" opacity="0.8">${lutarymFmt(this._hass, v, tickDec, tickDec)}</text>`;
+      yLabels += `<text x="${pad.left - 4}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="${fAxis}" fill="var(--secondary-text-color)" opacity="0.8">${lutarymFmt(this._hass, v, tickDec, tickDec)}</text>`;
     }
     if (yPeak != null) {
       grid += `<line x1="${pad.left}" y1="${yPeak.toFixed(1)}" x2="${pad.left + plotW}" y2="${yPeak.toFixed(1)}" stroke="var(--divider-color)" stroke-width="0.6" opacity="0.7"/>`;
-      yLabels += `<text x="${pad.left - 6}" y="${(yPeak + 4).toFixed(1)}" text-anchor="end" font-size="${fAxis}" fill="var(--secondary-text-color)" opacity="0.8">${lutarymFmt(this._hass, peakTop, peakDec(peakTop), peakDec(peakTop))}</text>`;
+      yLabels += `<text x="${pad.left - 4}" y="${(yPeak + 4).toFixed(1)}" text-anchor="end" font-size="${fAxis}" fill="var(--secondary-text-color)" opacity="0.8">${lutarymFmt(this._hass, peakTop, peakDec(peakTop), peakDec(peakTop))}</text>`;
     }
     if (showRightAxis) {
       let rDec = 0;
@@ -3607,12 +3614,12 @@ class EnergyChartsByLutarym extends HTMLElement {
         // Kein Teilstrich-Label, wo das kWp-Label steht (es ueberlappte).
         if (kwp != null && Math.abs(y - (yForRight(Math.min(kwp, rightMax)) - 4)) < fAxis + 2) continue;
         if (rData.peak != null && (y < yForRight(rData.peak) || Math.abs(y - yForRight(rData.peak)) < fAxis * 1.8)) continue;
-        yLabelsRight += `<text x="${rX}" y="${(y + 4).toFixed(1)}" text-anchor="end" ${halo} font-size="${fAxis}" fill="var(--secondary-text-color)">${lutarymFmt(this._hass, Math.abs(v) < 1e-9 ? 0 : v, rDec, rDec)}</text>`;
+        yLabelsRight += `<text x="${rX}" y="${(y + 4).toFixed(1)}" text-anchor="start" font-size="${fAxis}" fill="var(--secondary-text-color)">${lutarymFmt(this._hass, Math.abs(v) < 1e-9 ? 0 : v, rDec, rDec)}</text>`;
       }
       // Hoechstwert auch rechts (Temperatur, Spitzenleistung, Strecke).
       if (rData.peak != null) {
         const pd = Math.max(rDec, Math.abs(rData.peak) < 10 ? 1 : 0);
-        yLabelsRight += `<text x="${rX}" y="${(yForRight(rData.peak) + 4).toFixed(1)}" text-anchor="end" ${halo} font-size="${fAxis}" fill="var(--secondary-text-color)">${lutarymFmt(this._hass, rData.peak, pd, pd)}</text>`;
+        yLabelsRight += `<text x="${rX}" y="${(yForRight(rData.peak) + 4).toFixed(1)}" text-anchor="start" font-size="${fAxis}" fill="var(--secondary-text-color)">${lutarymFmt(this._hass, rData.peak, pd, pd)}</text>`;
       }
     }
 
@@ -3621,7 +3628,7 @@ class EnergyChartsByLutarym extends HTMLElement {
     // Der laufende Monat bekommt einen Punkt mit Wert-Label. Hinweise
     // haengen an je einer unsichtbaren Monatsspalte mit allen Jahren.
     let bars = '', xLabels = '', valLabels = '', hits = '';
-    const xOf = m => pad.left + m * slotW + slotW / 2;
+    const xOf = mX;
     const yOf = v => pad.top + plotH - (Math.min(Math.max(v, 0), maxVal) / maxVal) * plotH;
     // Summen-Vorlagen: negative Monatswerte kommen von Zaehlertausch oder
     // -ruecksetzung in der Statistik und werden ignoriert (seit 2.13.4).
@@ -3710,7 +3717,7 @@ class EnergyChartsByLutarym extends HTMLElement {
         parts.push(this._tooltipText(label, years[s], v));
       }
       if (parts.length) {
-        hits += `<rect class="lut-tt lut-col" data-tooltip="${EnergyChartsByLutarym.escAttr(parts.join('  ·  '))}" x="${(pad.left + m * slotW).toFixed(1)}" y="${pad.top.toFixed(1)}" width="${slotW.toFixed(1)}" height="${plotH.toFixed(1)}" rx="6" fill="transparent"/>`;
+        hits += `<rect class="lut-tt lut-col" data-tooltip="${EnergyChartsByLutarym.escAttr(parts.join('  ·  '))}" x="${(mX(m) - slotW / 2).toFixed(1)}" y="${pad.top.toFixed(1)}" width="${slotW.toFixed(1)}" height="${plotH.toFixed(1)}" rx="6" fill="transparent"/>`;
       }
 
       // Monatliche Spitzenleistung (pv): kurzer Strich je Monat des
@@ -3746,7 +3753,7 @@ class EnergyChartsByLutarym extends HTMLElement {
       });
     }
 
-    const unitLabel = `<text x="${(pad.left - 6).toFixed(1)}" y="${(pad.top - 13).toFixed(1)}" text-anchor="end" font-size="${fAxis}" fill="var(--secondary-text-color)" opacity="0.8">${this._preset.unit}</text>`;
+    const unitLabel = `<text x="${(pad.left - 4).toFixed(1)}" y="${(pad.top - 13).toFixed(1)}" text-anchor="end" font-size="${fAxis}" fill="var(--secondary-text-color)" opacity="0.8">${this._preset.unit}</text>`;
 
     // Right axis — shared by the installed-capacity line and the peak-power
     // ticks. Unit label follows kWp when a capacity is configured (that's
@@ -3756,7 +3763,7 @@ class EnergyChartsByLutarym extends HTMLElement {
     const rightUnit = hasTemperature ? '°C'
       : (kwp != null ? t(this._hass, 'unitKwp') : (hasDistance ? 'km' : 'kW'));
     const unitLabelRight = showRightAxis
-      ? `<text x="${rX}" y="${(pad.top - 13).toFixed(1)}" text-anchor="end" font-size="${fAxis}" fill="var(--secondary-text-color)">${rightUnit}</text>`
+      ? `<text x="${rX}" y="${(pad.top - 13).toFixed(1)}" text-anchor="start" font-size="${fAxis}" fill="var(--secondary-text-color)">${rightUnit}</text>`
       : '';
     if (kwp != null) {
       const yKwp = yForRight(Math.min(kwp, rightMax));
@@ -3764,7 +3771,7 @@ class EnergyChartsByLutarym extends HTMLElement {
       // repeating it on every line/value would just be noise.
       kwpLine = `
         <line x1="${pad.left}" y1="${yKwp.toFixed(1)}" x2="${(pad.left + plotW).toFixed(1)}" y2="${yKwp.toFixed(1)}" stroke="${colorText}" stroke-width="1" stroke-dasharray="5 3" opacity="0.85"/>
-        <text x="${rX}" y="${(yKwp - 4).toFixed(1)}" text-anchor="end" ${halo} font-size="${fAxis}" fill="${colorText}">${lutarymFmt(this._hass, kwp, 0, 2)}</text>
+        <text x="${rX}" y="${(yKwp - 4).toFixed(1)}" text-anchor="start" font-size="${fAxis}" fill="${colorText}">${lutarymFmt(this._hass, kwp, 0, 2)}</text>
       `;
     }
 
@@ -3777,7 +3784,7 @@ class EnergyChartsByLutarym extends HTMLElement {
         .filter(p => p.month <= currentMonth)
         .map(p => {
           const daysInMonth = new Date(years[lastIndex], p.month + 1, 0).getDate();
-          const cx = pad.left + p.month * slotW + ((p.day - 0.5) / daysInMonth) * slotW;
+          const cx = mX(p.month) - slotW / 2 + ((p.day - 0.5) / daysInMonth) * slotW;
           return { x: cx, y: yForRight(p.value), v: p.value, month: p.month, day: p.day };
         })
         .sort((a, b) => a.x - b.x);
@@ -3800,7 +3807,7 @@ class EnergyChartsByLutarym extends HTMLElement {
       for (let m = 0; m <= currentMonth; m++) {
         const entry = monthly[m];
         if (!entry || entry.mean == null) continue;
-        const cx = pad.left + m * slotW + slotW / 2;
+        const cx = mX(m);
         points.push({ x: cx, y: yForRight(entry.mean), entry, m });
       }
       // Min/Max als weiches Band (seit 2.13.1, wie das Akku-Band), je
@@ -3849,7 +3856,7 @@ class EnergyChartsByLutarym extends HTMLElement {
       for (let m = 0; m <= currentMonth; m++) {
         const v = dSeries[m];
         if (v == null) continue;
-        const cx = pad.left + m * slotW + slotW / 2;
+        const cx = mX(m);
         points.push({ x: cx, y: yForRight(Math.max(v, 0)), v, m });
       }
       if (points.length) {
@@ -4175,7 +4182,7 @@ class EnergyChartsByLutarym extends HTMLElement {
         .dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
         .chart-wrap svg rect.lut-col:hover { fill: var(--secondary-text-color); fill-opacity: 0.08; }
         .chart-wrap {
-          padding: 4px 10px 10px;
+          padding: 4px 0 10px;
           flex: 1 1 auto;
           min-height: 0;
           min-width: 0;

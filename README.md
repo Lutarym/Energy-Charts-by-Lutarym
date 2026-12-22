@@ -30,9 +30,9 @@ months stand next to it, e.g. "2025 (Nov–Dec)". The y-axis ends just above
 the highest value (5 % headroom, `y_headroom`), so the curve fills the
 height. The top of the scale shows the highest value of the data, with grid
 lines at round values below. A right-hand axis (°C, kWp, kW, km) has its own
-tight range and its own labels, also with the highest value at the top; they
-sit inside the right edge, so every chart uses almost the full width and the
-month scale is the same on every card.
+tight range and its own labels, also with the highest value at the top; it
+sits to the right of December. All chart cards keep the same narrow right
+margin, so the month scale is identical on every card of the same width.
 
 All card types have the same size: 5 rows in the sections dashboard (312 px)
 and the same height in the masonry dashboard. If you resize a card in the

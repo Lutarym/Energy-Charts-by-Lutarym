@@ -35,8 +35,9 @@ L'axe Y s'arrête juste au-dessus de la valeur la plus haute (5 % de marge,
 la valeur la plus haute des données, les lignes de grille sont à des valeurs
 rondes en dessous. Un axe de droite (°C, kWc, kW, km) a sa propre plage serrée
 et ses propres étiquettes, avec lui aussi la valeur la plus haute en haut ;
-elles sont placées à l'intérieur du bord droit, pour que chaque graphique
-utilise presque toute la largeur et que l'échelle des mois soit partout la même.
+il se trouve à droite de décembre. Toutes les cartes graphiques gardent la même
+marge droite étroite, l'échelle des mois est donc identique sur chaque carte de
+même largeur.
 
 Tous les types de carte ont la même taille : 5 lignes dans le tableau de bord
 sections (312 px) et la même hauteur dans le tableau de bord masonry. Si vous
