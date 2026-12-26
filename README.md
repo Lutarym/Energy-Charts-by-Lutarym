@@ -494,4 +494,4 @@ click on a bar card reloads it immediately.
 
 ## License
 
-Private / personal use.
+GNU General Public License v3.0 (GPL-3.0), siehe LICENSE.
