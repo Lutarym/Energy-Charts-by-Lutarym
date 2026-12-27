@@ -462,4 +462,4 @@ label_font_size: 10       # 任意、既定：自動
 
 ## ライセンス
 
-私的利用。
+GNU General Public License v3.0 (GPL-3.0)、LICENSE を参照。
