@@ -537,4 +537,4 @@ recharge immédiatement.
 
 ## Licence
 
-Usage privé.
+GNU General Public License v3.0 (GPL-3.0), voir LICENSE.
