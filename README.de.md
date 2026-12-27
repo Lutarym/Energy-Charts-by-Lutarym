@@ -516,4 +516,4 @@ Balkenkarte lädt sofort neu.
 
 ## Lizenz
 
-Private Nutzung.
+GNU General Public License v3.0 (GPL-3.0), siehe LICENSE.
