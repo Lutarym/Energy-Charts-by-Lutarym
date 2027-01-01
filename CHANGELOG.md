@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.17.1
+
+- English: The card is now displayed as "Energy Charts by Lutarym", without hyphens. Card type, file and repository are unchanged, existing dashboards keep working.
+- Deutsch: Die Karte heißt in der Anzeige jetzt „Energy Charts by Lutarym“, ohne Bindestriche. Kartentyp, Datei und Repository bleiben gleich, bestehende Dashboards laufen weiter.
+- Français : la carte s'affiche désormais sous le nom « Energy Charts by Lutarym », sans traits d'union. Le type de carte, le fichier et le dépôt ne changent pas, les tableaux de bord existants continuent de fonctionner.
+- 日本語：カードの表示名を、ハイフンなしの「Energy Charts by Lutarym」に変更しました。カードタイプ、ファイル、リポジトリは変わらず、既存のダッシュボードはそのまま動作します。
+
 ## v2.17.0
 
 - English: Billing period cards (`billing`, `billing_feedin`): the card now always shows only the current billing period; the option `show_done_days`, which kept a completed period on screen for 30 days after the contract end, is gone (an existing setting is ignored). New **Archive** button at the top right: it lists the completed periods inside the card, newest first, each with its dates, start and end reading and the consumption or feed-in, three per page with ‹ › to turn pages, so the card keeps its fixed height without a scrollbar. On the anniversary the finished period moves to the archive by itself. Before the contract start the archive continues with the same anniversaries as long as the statistics have a reading, at most ten years. Values not recorded exactly at a boundary are marked with ≈. Tap the button again to go back to the current period.

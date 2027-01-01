@@ -58,11 +58,11 @@
  *                             # not mean/min/max — distance driven doesn't have a meaningful sub-monthly range.
  *   color_distance: "#84cc16" # optional, distance line color (default: lime green)
  *
- * Added via the UI ("Add Card" → "Energy-Charts-by-Lutarym"); the card type
+ * Added via the UI ("Add Card" → "Energy Charts by Lutarym"); the card type
  * plus optional overrides can be chosen conveniently in the visual editor.
  */
 
-const CARD_VERSION = "2.17.0";
+const CARD_VERSION = "2.17.1";
 
 // ── Simple i18n helper (falls back to English) ─────────────────────────
 
@@ -5067,7 +5067,7 @@ class EnergyChartsByLutarymEditor extends HTMLElement {
         }
       </style>
       <div class="editor-form"></div>
-      <div class="editor-version">Energy-Charts-by-Lutarym · ${lutarymEsc(t(hass, 'editorVersion', { version: CARD_VERSION }))}</div>
+      <div class="editor-version">Energy Charts by Lutarym · ${lutarymEsc(t(hass, 'editorVersion', { version: CARD_VERSION }))}</div>
     `;
 
     const form = this.querySelector('.editor-form');
@@ -5377,7 +5377,7 @@ window.customCards = window.customCards || [];
 // Kartenauswahl.
 if (!window.customCards.some(c => c && c.type === 'energy-charts-by-lutarym')) window.customCards.push({
   type: 'energy-charts-by-lutarym',
-  name: 'Energy-Charts-by-Lutarym',
+  name: 'Energy Charts by Lutarym',
   description:
     'Monthly energy charts and overviews: self-sufficiency, consumption, PV, feed-in, wallbox, heat pump COP, battery, per-room energy, billing period meter readings for consumption and feed-in.',
   preview: true,

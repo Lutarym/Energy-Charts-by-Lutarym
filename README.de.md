@@ -1,8 +1,8 @@
-# Energy-Charts-by-Lutarym
+# Energy Charts by Lutarym
 
 [English](README.md) · **Deutsch** · [Français](README.fr.md) · [日本語](README.ja.md)
 
-Version 2.17.0 · [Changelog](CHANGELOG.md)
+Version 2.17.1 · [Changelog](CHANGELOG.md)
 
 Lovelace Custom Card für Home Assistant. Eine einzige Karte, deren Verhalten
 über `card_type` in einem grafischen Konfigurationsformular gewählt wird. Die
@@ -397,7 +397,7 @@ price_ct_per_kwh: 7.86
 
 1. HACS → **⋮** → Benutzerdefinierte Repositories
 2. URL dieses Repositorys eintragen, Kategorie **Dashboard**
-3. "Energy-Charts-by-Lutarym" installieren
+3. "Energy Charts by Lutarym" installieren
 4. Home Assistant neu laden (bei Bedarf den Browser-Cache leeren)
 
 ## Manuelle Installation
@@ -413,7 +413,7 @@ resources:
 ## Verwendung
 
 Hinzufügen über **Dashboard bearbeiten → Karte hinzufügen →
-"Energy-Charts-by-Lutarym"**. Das öffnet direkt das grafische
+"Energy Charts by Lutarym"**. Das öffnet direkt das grafische
 Konfigurationsformular, der empfohlene Weg für alle Optionen unten. Unten
 im Formular steht die installierte Version.
 
