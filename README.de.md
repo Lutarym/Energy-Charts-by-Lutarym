@@ -2,7 +2,7 @@
 
 [English](README.md) · **Deutsch** · [Français](README.fr.md) · [日本語](README.ja.md)
 
-Version 2.13.4 · [Changelog](CHANGELOG.md)
+Version 2.17.0 · [Changelog](CHANGELOG.md)
 
 Lovelace Custom Card für Home Assistant. Eine einzige Karte, deren Verhalten
 über `card_type` in einem grafischen Konfigurationsformular gewählt wird. Die
@@ -342,9 +342,13 @@ Ende-Kachel zeigt bis zum echten Endstand den hochgerechneten (Markierung
   tatsächlichen Kosten). Mit der Maus darüber erscheint die Rechnung. Ohne
   Preis steht dort der Verbrauch pro Tag.
 - `currency`: Standard `EUR`.
-- `show_done_days`: Tage nach Vertragsende, in denen die Karte noch den
-  abgeschlossenen Zeitraum mit seinem Endstand zeigt (Standard `30`, `0` =
-  sofort umschalten).
+- Die Karte zeigt immer den laufenden Zeitraum. Der Knopf **Archiv** oben
+  rechts listet die abgeschlossenen Zeiträume, neuester zuerst, mit Anfangs-
+  und Endstand und dem Verbrauch (bzw. der Einspeisung), drei je Seite. Am
+  Jahrestag wandert der beendete Zeitraum von selbst dorthin. Vor dem
+  Vertragsbeginn geht das Archiv mit denselben Jahrestagen weiter zurück,
+  solange die Statistik einen Stand hat (höchstens zehn Jahre). Ein weiterer
+  Tipp auf den Knopf führt zurück.
 
 Beginn und Ende kommen aus der stündlichen Langzeitstatistik: der Stand um
 00:00 Uhr des Ablesedatums und um 00:00 Uhr des Jahrestags, also der letzte
@@ -516,4 +520,4 @@ Balkenkarte lädt sofort neu.
 
 ## Lizenz
 
-GNU General Public License v3.0 (GPL-3.0), siehe LICENSE.
+Private Nutzung.

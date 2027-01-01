@@ -62,7 +62,7 @@
  * plus optional overrides can be chosen conveniently in the visual editor.
  */
 
-const CARD_VERSION = "2.16.4";
+const CARD_VERSION = "2.17.0";
 
 // ── Simple i18n helper (falls back to English) ─────────────────────────
 
@@ -202,6 +202,14 @@ const I18N = {
     blProgress: '{pct} % of the contract year',
     blPeriod: 'Contract year {from} – {to}',
     blDone: 'Period completed · next one running since {date}',
+    blArchive: 'Archive',
+    blArchiveOpen: 'Show previous billing periods',
+    blArchiveClose: 'Back to the current period',
+    blArchiveSub: 'Completed billing periods',
+    blArchiveEmpty: 'No completed billing period yet. The current one moves here automatically on {date}.',
+    blArchiveLoading: 'Loading previous periods',
+    blArchivePrev: 'Previous page',
+    blArchiveNext: 'Next page',
     blNotStarted: 'Contract starts on {date}',
     blNoStart: 'Enter the contract start (reading date) in the card editor.',
     blNoStartData: 'No statistics for the start date. Enter the start reading in the card editor.',
@@ -362,6 +370,14 @@ const I18N = {
     blProgress: '{pct} % des Vertragsjahres',
     blPeriod: 'Vertragsjahr {from} – {to}',
     blDone: 'Zeitraum abgeschlossen · neuer läuft seit {date}',
+    blArchive: 'Archiv',
+    blArchiveOpen: 'Frühere Abrechnungszeiträume anzeigen',
+    blArchiveClose: 'Zurück zum laufenden Zeitraum',
+    blArchiveSub: 'Abgeschlossene Abrechnungszeiträume',
+    blArchiveEmpty: 'Noch kein abgeschlossener Zeitraum. Der laufende kommt am {date} automatisch hierher.',
+    blArchiveLoading: 'Lade frühere Zeiträume',
+    blArchivePrev: 'Vorherige Seite',
+    blArchiveNext: 'Nächste Seite',
     blNotStarted: 'Vertrag beginnt am {date}',
     blNoStart: 'Trage im Karten-Editor den Vertragsbeginn (Ablesedatum) ein.',
     blNoStartData: 'Für den Vertragsbeginn gibt es keine Statistik. Trage den Zählerstand Beginn im Karten-Editor ein.',
@@ -522,6 +538,14 @@ const I18N = {
     blProgress: '{pct} % de l\'année contractuelle',
     blPeriod: 'Année contractuelle {from} – {to}',
     blDone: 'Période terminée · la suivante court depuis le {date}',
+    blArchive: 'Archives',
+    blArchiveOpen: 'Afficher les périodes de facturation précédentes',
+    blArchiveClose: 'Retour à la période en cours',
+    blArchiveSub: 'Périodes de facturation terminées',
+    blArchiveEmpty: 'Aucune période terminée pour l\'instant. La période en cours y passera automatiquement le {date}.',
+    blArchiveLoading: 'Chargement des périodes précédentes',
+    blArchivePrev: 'Page précédente',
+    blArchiveNext: 'Page suivante',
     blNotStarted: 'Le contrat commence le {date}',
     blNoStart: 'Indiquez le début du contrat (date de relevé) dans l\'éditeur de carte.',
     blNoStartData: 'Aucune statistique pour la date de début. Indiquez l\'index de début dans l\'éditeur de carte.',
@@ -682,6 +706,14 @@ const I18N = {
     blProgress: '契約年の{pct} %',
     blPeriod: '契約年 {from}～{to}',
     blDone: '期間終了・{date}から次の期間',
+    blArchive: '履歴',
+    blArchiveOpen: '過去の検針期間を表示',
+    blArchiveClose: '現在の期間に戻る',
+    blArchiveSub: '終了した検針期間',
+    blArchiveEmpty: '終了した期間はまだありません。現在の期間は {date} に自動でここへ移ります。',
+    blArchiveLoading: '過去の期間を読み込み中',
+    blArchivePrev: '前のページ',
+    blArchiveNext: '次のページ',
     blNotStarted: '契約開始日 {date}',
     blNoStart: 'カードエディターで契約開始日（検針日）を入力してください。',
     blNoStartData: '開始日の統計がありません。カードエディターで開始時の指示数を入力してください。',
@@ -1782,8 +1814,9 @@ class EnergyChartsByLutarym extends HTMLElement {
         appearance: config.appearance ?? 'auto',
         color: lutarymSafeColor(config.color, preset.color),
       };
-      if (changed) { this._billingData = null; this._dataKey = null; this._lastFetch = 0; }
+      if (changed) { this._billingData = null; this._dataKey = null; this._lastFetch = 0; this._blArchive = null; this._blArchiveKey = null; }
       if (changed && this._hass && entity && start) this._fetchBilling();
+      if (changed && this._blArchiveOpen && this._hass && entity && start) this._fetchBillingArchive();
       this._render();
       return;
     }
@@ -2247,18 +2280,64 @@ class EnergyChartsByLutarym extends HTMLElement {
     return null;
   }
 
-  // Welcher Zeitraum wird gezeigt? Der laufende, oder - in den ersten
-  // doneDays Tagen danach - noch der gerade abgeschlossene mit Endstand.
+  // Gezeigt wird immer der laufende Zeitraum (seit 2.17.0; vorher blieb der
+  // abgeschlossene noch show_done_days Tage stehen). Fruehere Zeitraeume
+  // stehen im Archiv, siehe _fetchBillingArchive.
   _billingWindow() {
     const c = this._config;
     const tz = lutarymServerTz(this._hass);
     const now = Date.now();
     const p = lutarymBillingPeriod(tz, c.contractStart, now);
-    if (p.k > 0 && c.doneDays > 0 && now < p.s + c.doneDays * 86400000) {
-      const prev = { k: p.k - 1, s: lutarymAt(tz, c.contractStart.y + p.k - 1, c.contractStart.mo, c.contractStart.d), e: p.s };
-      return { ...prev, done: true, nextStart: p.s };
-    }
     return { ...p, done: now >= p.e, notStarted: now < p.s };
+  }
+
+  // Archiv: die abgeschlossenen Zeitraeume vor dem laufenden, neuester
+  // zuerst. Die Grenzen sind Jahrestage des Vertragsbeginns; vor dem
+  // Vertragsbeginn geht es mit denselben Jahrestagen weiter zurueck, solange
+  // die Statistik einen Stand hat (hoechstens zehn Jahre). Jeder Grenzstand
+  // ist Endstand des einen und Startstand des naechsten Zeitraums.
+  async _fetchBillingArchive() {
+    const c = this._config;
+    if (!this._hass || !c?.entity || !c.contractStart) return;
+    const tz = lutarymServerTz(this._hass);
+    const cur = lutarymBillingPeriod(tz, c.contractStart, Date.now());
+    const key = 'bla|' + JSON.stringify([c.entity, c.startKey, c.manualStart, tz, cur.s]);
+    const hit = lutarymCacheGet(key);
+    if (hit) {
+      this._blArchive = hit.v;
+      this._blArchiveKey = key;
+      this._render();
+      if (!hit.stale) return;
+    }
+    if (this._blArchiveRun === key) return;
+    this._blArchiveRun = key;
+    const at = k => lutarymAt(tz, c.contractStart.y + k, c.contractStart.mo, c.contractStart.d);
+    const reading = async k => (k === 0 && c.manualStart != null)
+      ? { v: c.manualStart, manual: true }
+      : this._readingAt(c.entity, at(k)).catch(() => null);
+    try {
+      const periods = [];
+      // Der laufende Zeitraum beginnt bei k = cur.k; sein Startstand ist der
+      // Endstand des neuesten Archiveintrags.
+      let upper = cur.s <= Date.now() ? await reading(cur.k) : null;
+      for (let k = cur.k - 1; k >= cur.k - 10; k--) {
+        if (!upper) break;
+        const lower = await reading(k);
+        if (!lower) break;
+        periods.push({ s: at(k), e: at(k + 1), start: lower, end: upper });
+        upper = lower;
+      }
+      const data = { periods, nextMove: cur.e };
+      lutarymCacheSet(key, data);
+      if (this._blArchiveRun !== key) return;
+      this._blArchive = data;
+      this._blArchiveKey = key;
+    } catch (e) {
+      if (this._blArchiveKey !== key) this._blArchive = { periods: [], nextMove: cur.e, error: e?.message ?? String(e) };
+    } finally {
+      if (this._blArchiveRun === key) this._blArchiveRun = null;
+      this._render();
+    }
   }
 
   async _fetchBilling(force = false) {
@@ -2979,7 +3058,10 @@ class EnergyChartsByLutarym extends HTMLElement {
       : cfg.appearance === 'dark' ? 'rgba(255,255,255,.05)'
       : 'var(--secondary-background-color, rgba(128,128,128,.08))';
     let inner;
-    if (!cfg.entity) {
+    const archiveOn = !!this._blArchiveOpen && !!cfg.entity && !!cfg.contractStart;
+    if (archiveOn) {
+      inner = this._billingArchiveHtml(day, num);
+    } else if (!cfg.entity) {
       inner = `<div class="bl-msg">${t(hass, 'notConfigured')}</div>`;
     } else if (!cfg.contractStart) {
       inner = `<div class="bl-msg">${t(hass, 'blNoStart')}</div>`;
@@ -3076,9 +3158,7 @@ class EnergyChartsByLutarym extends HTMLElement {
         <div class="bl-pl"><span>${monthYear(S)}</span><span>${t(hass, 'blProgress', { pct })}</span><span>${monthYear(lastDay)}</span></div>`;
 
       let foot = '';
-      if (w.done && w.nextStart) {
-        foot = t(hass, 'blDone', { date: day(w.nextStart) });
-      } else if (w.notStarted) {
+      if (w.notStarted) {
         foot = t(hass, 'blNotStarted', { date: day(S) });
       }
       // Die Zeile "Aktueller Stand" entfaellt seit 2.13.2: sie liess die
@@ -3099,8 +3179,24 @@ class EnergyChartsByLutarym extends HTMLElement {
         /* Feste Hoehe wie alle Kartentypen, ohne Rollbalken. */
         :host { display:block; width:100%; box-sizing:border-box; ${this._appearanceCSSVars()} }
         ha-card { width:100%; height:${this._cardHeight()}px; box-sizing:border-box; padding:16px 18px; overflow:hidden; container-type:inline-size; }
-        .bl-title { font-size:${cfg.titleFontSize}px; font-weight:600; letter-spacing:.03em; text-transform:uppercase; color:var(--secondary-text-color); }
-        .bl-sub { font-size:.78rem; color:var(--secondary-text-color); margin:3px 0 12px; }
+        .bl-head { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:28px; margin-top:-4px; }
+        .bl-title { font-size:${cfg.titleFontSize}px; font-weight:600; letter-spacing:.03em; text-transform:uppercase; color:var(--secondary-text-color); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .bl-arch { flex:none; display:inline-flex; align-items:center; gap:5px; height:28px; padding:0 9px 0 7px; border-radius:14px; cursor:pointer;
+                   border:1px solid var(--divider-color, rgba(128,128,128,.4)); background:transparent; color:var(--secondary-text-color); font:inherit; font-size:.72rem; }
+        .bl-arch:hover, .bl-arch:focus-visible { color:var(--primary-text-color); border-color:${accent}; outline:none; }
+        .bl-arch.on { background:${accent}; border-color:${accent}; color:#fff; }
+        .bl-arch svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+        .bl-arlist { display:flex; flex-direction:column; }
+        .bl-ar { display:flex; align-items:center; justify-content:space-between; gap:10px; height:50px; box-sizing:border-box; border-bottom:1px solid var(--divider-color, rgba(128,128,128,.2)); }
+        .bl-ar:last-child { border-bottom:none; }
+        .bl-arl { min-width:0; }
+        .bl-ard { font-size:.85rem; color:var(--primary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .bl-arr { font-size:.72rem; color:var(--secondary-text-color); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-variant-numeric:tabular-nums; }
+        .bl-arv { font-size:1.05rem; font-weight:600; color:${accent}; white-space:nowrap; font-variant-numeric:tabular-nums; }
+        .bl-pager { display:flex; align-items:center; justify-content:center; gap:12px; margin-top:6px; font-size:.72rem; color:var(--secondary-text-color); }
+        .bl-pg { width:28px; height:24px; border-radius:12px; border:1px solid var(--divider-color, rgba(128,128,128,.4)); background:transparent; color:var(--primary-text-color); cursor:pointer; font-size:1rem; line-height:1; padding:0; }
+        .bl-pg:disabled { opacity:.35; cursor:default; }
+        .bl-sub { font-size:.78rem; color:var(--secondary-text-color); margin:0 0 12px; }
         .bl-msg { font-size:.9rem; color:var(--secondary-text-color); padding:14px 0 4px; }
         .bl-tiles { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
         .bl-tile { border-radius:10px; padding:11px 12px; display:flex; flex-direction:column; gap:4px; min-width:0;
@@ -3129,9 +3225,76 @@ class EnergyChartsByLutarym extends HTMLElement {
         .bl-note { font-size:.75rem; color:var(--secondary-text-color); font-style:italic; margin-top:8px; }
       </style>
       <ha-card>
-        <div class="bl-title">${titleText}</div>
+        <div class="bl-head">
+          <div class="bl-title">${titleText}</div>
+          ${cfg.entity && cfg.contractStart ? `<button class="bl-arch${archiveOn ? ' on' : ''}" type="button"
+              title="${lutarymEsc(t(hass, archiveOn ? 'blArchiveClose' : 'blArchiveOpen'))}"
+              aria-label="${lutarymEsc(t(hass, archiveOn ? 'blArchiveClose' : 'blArchiveOpen'))}" aria-pressed="${archiveOn}">
+            ${archiveOn
+              ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+              : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V9"/><path d="M10 13h4"/></svg>'}
+            <span>${t(hass, 'blArchive')}</span>
+          </button>` : ''}
+        </div>
         ${inner}
       </ha-card>`;
+    this._attachBillingHandlers();
+  }
+
+  // Archivansicht im Kartenrahmen: feste Hoehe wie alle Karten, deshalb
+  // seitenweise statt mit Rollbalken (wie die Raumliste).
+  _billingArchiveHtml(day, num) {
+    const hass = this._hass;
+    const A = this._blArchive;
+    const head = `<div class="bl-sub">${t(hass, 'blArchiveSub')}</div>`;
+    if (!A) return head + `<div class="bl-msg">${t(hass, 'blArchiveLoading')}</div>`;
+    const list = A.periods || [];
+    if (!list.length) {
+      return head + `<div class="bl-msg">${t(hass, 'blArchiveEmpty', { date: day(A.nextMove) })}</div>`;
+    }
+    const per = this._blArchivePer();
+    const pages = Math.max(1, Math.ceil(list.length / per));
+    const page = Math.min(pages - 1, Math.max(0, this._blArchivePage || 0));
+    this._blArchivePage = page;
+    const rows = list.slice(page * per, page * per + per).map(pd => {
+      const kwh = pd.end.v - pd.start.v;
+      const approx = pd.start.approx || pd.end.approx;
+      return `<div class="bl-ar">
+          <div class="bl-arl">
+            <div class="bl-ard">${day(pd.s)} – ${day(pd.e - 1)}</div>
+            <div class="bl-arr">${approx ? '≈ ' : ''}${num(pd.start.v)} → ${num(pd.end.v)} kWh${pd.start.manual ? ` · ${t(hass, 'blManual')}` : ''}</div>
+          </div>
+          <div class="bl-arv">${approx ? '≈ ' : ''}${num(kwh)}<span class="bl-unit">kWh</span></div>
+        </div>`;
+    }).join('');
+    const pager = pages > 1 ? `<div class="bl-pager">
+        <button type="button" class="bl-pg" data-pg="-1" ${page === 0 ? 'disabled' : ''} aria-label="${lutarymEsc(t(hass, 'blArchivePrev'))}">‹</button>
+        <span>${page + 1}/${pages}</span>
+        <button type="button" class="bl-pg" data-pg="1" ${page >= pages - 1 ? 'disabled' : ''} aria-label="${lutarymEsc(t(hass, 'blArchiveNext'))}">›</button>
+      </div>` : '';
+    return head + `<div class="bl-arlist">${rows}</div>${pager}`;
+  }
+
+  // Wie viele Zeitraeume passen auf eine Seite: Kartenhoehe minus Kopf,
+  // Untertitel und Blaetterleiste, je Zeile 50 px.
+  _blArchivePer() {
+    return Math.max(1, Math.floor((this._cardHeight() - 32 - 30 - 22 - 30) / 50));
+  }
+
+  _attachBillingHandlers() {
+    const root = this.shadowRoot;
+    root.querySelector('.bl-arch')?.addEventListener('click', ev => {
+      ev.stopPropagation();
+      this._blArchiveOpen = !this._blArchiveOpen;
+      this._blArchivePage = 0;
+      if (this._blArchiveOpen) this._fetchBillingArchive();
+      this._render();
+    });
+    root.querySelectorAll('.bl-pg').forEach(b => b.addEventListener('click', ev => {
+      ev.stopPropagation();
+      this._blArchivePage = (this._blArchivePage || 0) + Number(b.dataset.pg);
+      this._render();
+    }));
   }
 
   // Raum-Karte (seit 2.14.0): isometrisches "3D-Haus". Jeder Raum ist ein
@@ -4956,10 +5119,6 @@ class EnergyChartsByLutarymEditor extends HTMLElement {
           this._config.base_fee_monthly, 0, null, false, t(hass, 'phBaseFeeMonthly'), 0.01, ''),
       ));
       form.appendChild(this._row(t(hass, 'editorCurrency'), null, { text: {} }, 'currency', this._config.currency || 'EUR'));
-      form.appendChild(this._numberRow(
-        t(hass, 'editorShowDoneDays'), t(hass, 'editorShowDoneDaysHint'),
-        'show_done_days', this._config.show_done_days, 0, 365, false, '30', 1, t(hass, 'unitDays'),
-      ));
       form.appendChild(this._row(
         t(hass, 'editorTitle'), t(hass, 'editorTitleHint', { title: info.title }),
         { text: {} }, 'title', this._config.title,

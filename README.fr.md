@@ -2,7 +2,7 @@
 
 [English](README.md) · [Deutsch](README.de.md) · **Français** · [日本語](README.ja.md)
 
-Version 2.13.4 · [Changelog](CHANGELOG.md)
+Version 2.17.0 · [Changelog](CHANGELOG.md)
 
 Carte Lovelace personnalisée pour Home Assistant. Une seule carte dont le
 comportement se choisit avec `card_type` dans un formulaire de configuration
@@ -357,9 +357,13 @@ jusqu'à ce que le vrai soit connu.
   réel). Le survol affiche le calcul. Sans prix, il affiche la consommation
   moyenne par jour.
 - `currency` : défaut `EUR`.
-- `show_done_days` : jours après la fin du contrat pendant lesquels la carte
-  affiche encore la période terminée avec son index de fin (défaut `30`,
-  `0` = basculer aussitôt).
+- La carte affiche toujours la période en cours. Le bouton **Archives** en
+  haut à droite liste les périodes terminées, la plus récente d'abord, avec
+  index de début et de fin et la consommation (ou l'injection), trois par
+  page. À l'anniversaire, la période terminée y passe d'elle-même. Avant le
+  début du contrat, les archives remontent avec les mêmes anniversaires tant
+  que les statistiques ont un index (dix ans au plus). Un nouvel appui sur le
+  bouton ramène à la période en cours.
 
 Début et fin viennent des statistiques horaires à long terme : l'index à
 00:00 de la date de début et à 00:00 de l'anniversaire, soit la dernière
@@ -537,4 +541,4 @@ recharge immédiatement.
 
 ## Licence
 
-GNU General Public License v3.0 (GPL-3.0), voir LICENSE.
+Usage privé.

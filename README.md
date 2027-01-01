@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](README.de.md) · [Français](README.fr.md) · [日本語](README.ja.md)
 
-Version 2.13.4 · [Changelog](CHANGELOG.md)
+Version 2.17.0 · [Changelog](CHANGELOG.md)
 
 Lovelace Custom Card for Home Assistant. A single card whose behaviour is
 chosen via `card_type` in a visual configuration form. Most types draw
@@ -323,9 +323,12 @@ projected end reading (marked "forecast") until the real one is known.
   cost). Hovering over it shows the calculation. Without a price it shows the
   average consumption per day.
 - `currency`: default `EUR`.
-- `show_done_days`: days after the contract end during which the card
-  still shows the completed period with its end reading (default `30`,
-  `0` = switch at once).
+- The card always shows the current period. The **Archive** button at the
+  top right lists the completed periods, newest first, with start and end
+  reading and the consumption (feed-in), three per page. On the anniversary
+  the finished period moves there by itself. Before the contract start the
+  archive continues with the same anniversaries as long as the statistics
+  have a reading (at most ten years). Tap the button again to go back.
 
 Start and end come from the hourly long-term statistics: the reading at
 00:00 of the start date and at 00:00 of the anniversary, which is the last
@@ -494,4 +497,4 @@ click on a bar card reloads it immediately.
 
 ## License
 
-GNU General Public License v3.0 (GPL-3.0), see LICENSE.
+Private / personal use.
